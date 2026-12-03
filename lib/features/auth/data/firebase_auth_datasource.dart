@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:timnhahang/features/auth/domain/entities/user_entity.dart';
+import 'package:sportmatch/features/auth/domain/entities/user_entity.dart';
 
 class FirebaseAuthDatasource {
   final FirebaseAuth _firebaseAuth;
@@ -28,6 +28,14 @@ class FirebaseAuthDatasource {
 
   UserEntity? _userFromFirebase(User? user) {
     if (user == null) return null;
-    return UserEntity(uid: user.uid, email: user.email);
+    return UserEntity(
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoUrl: user.photoURL,
+      phoneNumber: user.phoneNumber,
+      emailVerified: user.emailVerified,
+      createdAt: user.metadata.creationTime,
+    );
   }
 }

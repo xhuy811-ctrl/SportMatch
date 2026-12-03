@@ -1,68 +1,156 @@
-import 'package:flutter/material.dart';
-// Sử dụng Tiền tố 'fb' cho Firebase Auth
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:firebase_core/firebase_core.dart' as fbcore;
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/firebase_config.dart';
+import '../../../../core/routing/app_routes.dart';
+import '../../data/datasources/firebase_user_profile_datasource.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
-  String? error;
-  bool _isLoggingIn = false;
+  final _formKey = GlobalKey<FormState>();
+  final _emailFieldKey = GlobalKey<FormFieldState<String>>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  String? _errorMessage;
+  String? _statusMessage;
+  bool _isSubmitting = false;
+  bool _isPasswordVisible = false;
 
-  // Hàm đăng nhập bằng Email/Pass (đã sửa)
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   Future<void> _login() async {
     FocusScope.of(context).unfocus();
 
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
     setState(() {
-      error = null;
-      _isLoggingIn = true; // Bắt đầu loading
+      _errorMessage = null;
+      _statusMessage = null;
+      _isSubmitting = true;
     });
 
     try {
-      // SỬ DỤNG TIỀN TỐ fb. cho FirebaseAuth
-      // ignore: unused_local_variable
-      final fb.UserCredential userCredential = await fb.FirebaseAuth.instance
+      final credential = await fb.FirebaseAuth.instance
           .signInWithEmailAndPassword(
-            email: emailCtrl.text.trim(),
-            password: passCtrl.text,
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
           );
-      // Đăng nhập thành công.
-      if (mounted) {
-        // Điều hướng đến trang chính
-        context.go(AppRoutes.home); // Ví dụ: Điều hướng về trang Home
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('Firebase không trả về tài khoản đã đăng nhập.');
       }
+      await FirebaseUserProfileDatasource(
+        FirebaseFirestore.instance,
+        superAdminEmail: FirebaseConfig.superAdminEmail,
+      ).ensureProfile(user);
+      if (!mounted) return;
+      context.go(AppRoutes.home);
     } on fb.FirebaseAuthException catch (e) {
-      // SỬ DỤNG TIỀN TỐ fb.
-      if (e.code == 'user-not-found') {
-        setState(() => error = 'Không tìm thấy người dùng với email này.');
-      } else if (e.code == 'wrong-password') {
-        setState(() => error = 'Mật khẩu không chính xác.');
-      } else if (e.code == 'invalid-email') {
-        setState(() => error = 'Địa chỉ email không hợp lệ.');
-      } else {
-        setState(() => error = 'Đã xảy ra lỗi: ${e.message}');
+      if (mounted) {
+        setState(() => _errorMessage = _firebaseErrorMessage(e.code));
       }
-    } catch (e) {
-      // (CẬP NHẬT) Lỗi chung
-      setState(() => error = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
+    } on fbcore.FirebaseException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.code == 'permission-denied'
+              ? 'Không thể tạo hồ sơ người dùng. Hãy kiểm tra Firestore Rules.'
+              : _firebaseErrorMessage(e.code);
+        });
+      }
+    } on StateError catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
     } finally {
-      // Luôn dừng loading
-      setState(() => _isLoggingIn = false);
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 
-  // Hàm đăng nhập với Google
-  Future<void> _signInWithGoogle() async {
+  Future<void> _sendPasswordResetEmail() async {
     FocusScope.of(context).unfocus();
-    setState(() => error = null);
+
+    if (_isSubmitting || _emailFieldKey.currentState?.validate() != true) {
+      return;
+    }
+
+    setState(() {
+      _errorMessage = null;
+      _statusMessage = null;
+      _isSubmitting = true;
+    });
+
+    try {
+      await fb.FirebaseAuth.instance.sendPasswordResetEmail(
+        email: _emailController.text.trim(),
+      );
+      if (mounted) {
+        setState(
+          () => _statusMessage =
+              'Đã gửi liên kết đặt lại mật khẩu đến email của bạn.',
+        );
+      }
+    } on fb.FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = _firebaseErrorMessage(e.code));
+      }
+    } on fbcore.FirebaseException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = _firebaseErrorMessage(e.code));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _showUnavailableMessage(String message) {
+    setState(() {
+      _errorMessage = message;
+      _statusMessage = null;
+    });
+  }
+
+  void _clearMessages() {
+    if (_errorMessage == null && _statusMessage == null) return;
+    setState(() {
+      _errorMessage = null;
+      _statusMessage = null;
+    });
+  }
+
+  String _firebaseErrorMessage(String code) {
+    return switch (code) {
+      'no-app' =>
+        'Firebase chưa được cấu hình cho ứng dụng này. Vui lòng thử lại sau.',
+      'invalid-email' => 'Địa chỉ email không hợp lệ.',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' => 'Email hoặc mật khẩu không chính xác.',
+      'user-disabled' => 'Tài khoản này đã bị vô hiệu hóa.',
+      'too-many-requests' => 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.',
+      'network-request-failed' =>
+        'Không thể kết nối. Vui lòng kiểm tra mạng và thử lại.',
+      'operation-not-allowed' =>
+        'Đăng nhập bằng email chưa được bật trong Firebase.',
+      _ => 'Không thể hoàn tất yêu cầu (mã lỗi: $code).',
+    };
   }
 
   @override
@@ -74,7 +162,7 @@ class _LoginPageState extends State<LoginPage> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.go(AppRoutes.home),
         ),
       ),
       body: Stack(
@@ -140,13 +228,17 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                           const SizedBox(height: 30),
-                          // Nút Đăng nhập Gmail
+                          // Đăng nhập Google cần được cấu hình riêng.
                           ElevatedButton.icon(
-                            onPressed: _signInWithGoogle,
-                            icon: const FaIcon(
-                              FontAwesomeIcons.google,
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _showUnavailableMessage(
+                                    'Đăng nhập Google chưa được cấu hình.',
+                                  ),
+                            icon: const Icon(
+                              Icons.g_mobiledata,
                               color: Colors.white,
-                              size: 20,
+                              size: 28,
                             ),
                             label: const Text("Đăng nhập với Gmail"),
                             style: ElevatedButton.styleFrom(
@@ -176,7 +268,7 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 16),
 
                           // Hiển thị lỗi (nếu có)
-                          if (error != null)
+                          if (_errorMessage != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12.0),
                               child: Container(
@@ -186,7 +278,7 @@ class _LoginPageState extends State<LoginPage> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  error!,
+                                  _errorMessage!,
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
@@ -195,58 +287,127 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                             ),
-
-                          // Trường Email
-                          TextField(
-                            controller: emailCtrl,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: "Địa chỉ Email của bạn",
-                              hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
-                              ),
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: Colors.white.withValues(alpha: 0.7),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.2),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
+                          if (_statusMessage != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12.0),
+                              child: Text(
+                                _statusMessage!,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                                textAlign: TextAlign.center,
                               ),
                             ),
-                            keyboardType: TextInputType.emailAddress,
-                          ),
-                          const SizedBox(height: 16),
 
-                          // Trường Mật khẩu
-                          TextField(
-                            controller: passCtrl,
-                            obscureText: true,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: "Mật khẩu của bạn",
-                              hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
-                              ),
-                              prefixIcon: Icon(
-                                Icons.lock_outline,
-                                color: Colors.white.withValues(alpha: 0.7),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.2),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
-                              ),
+                          Form(
+                            key: _formKey,
+                            child: Column(
+                              children: [
+                                TextFormField(
+                                  key: _emailFieldKey,
+                                  controller: _emailController,
+                                  style: const TextStyle(color: Colors.white),
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  onChanged: (_) => _clearMessages(),
+                                  validator: (value) {
+                                    final email = value?.trim() ?? '';
+                                    if (email.isEmpty) {
+                                      return 'Vui lòng nhập email.';
+                                    }
+                                    if (!RegExp(
+                                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                    ).hasMatch(email)) {
+                                      return 'Vui lòng nhập email hợp lệ.';
+                                    }
+                                    return null;
+                                  },
+                                  decoration: InputDecoration(
+                                    hintText: 'Địa chỉ Email của bạn',
+                                    hintStyle: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.email_outlined,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  key: const ValueKey('login-password'),
+                                  controller: _passwordController,
+                                  obscureText: !_isPasswordVisible,
+                                  style: const TextStyle(color: Colors.white),
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [AutofillHints.password],
+                                  onChanged: (_) => _clearMessages(),
+                                  onFieldSubmitted: (_) => _login(),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Vui lòng nhập mật khẩu.';
+                                    }
+                                    return null;
+                                  },
+                                  decoration: InputDecoration(
+                                    hintText: 'Mật khẩu của bạn',
+                                    hintStyle: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.lock_outline,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    ),
+                                    suffixIcon: IconButton(
+                                      onPressed: () {
+                                        setState(
+                                          () => _isPasswordVisible =
+                                              !_isPasswordVisible,
+                                        );
+                                      },
+                                      icon: Icon(
+                                        _isPasswordVisible
+                                            ? Icons.visibility_off
+                                            : Icons.visibility,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 20),
 
                           // Nút Đăng nhập
                           ElevatedButton(
-                            onPressed: _isLoggingIn ? null : _login,
+                            onPressed: _isSubmitting ? null : _login,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.deepPurpleAccent,
                               foregroundColor: Colors.white,
@@ -259,7 +420,7 @@ class _LoginPageState extends State<LoginPage> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            child: _isLoggingIn
+                            child: _isSubmitting
                                 ? const SizedBox(
                                     width: 24,
                                     height: 24,
@@ -288,10 +449,9 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                               TextButton(
-                                onPressed: () {
-                                  // Chuyển đến trang Quên mật khẩu
-                                  //print("Chuyển đến trang Quên mật khẩu");
-                                },
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : _sendPasswordResetEmail,
                                 child: const Text(
                                   "Quên mật khẩu?",
                                   style: TextStyle(

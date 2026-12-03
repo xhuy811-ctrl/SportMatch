@@ -1,0 +1,175 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return signedIn() && request.auth.token.email == 'admin@123.com';
+    }
+
+    function userDocumentPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function roleDocumentPath(roleId) {
+      return /databases/$(database)/documents/roles/$(roleId);
+    }
+
+    function hasPermission(permissionId) {
+      return isSuperAdmin() || (
+        signedIn()
+        && exists(userDocumentPath(request.auth.uid))
+        && get(userDocumentPath(request.auth.uid)).data.roleId is string
+        && get(userDocumentPath(request.auth.uid)).data.isActive == true
+        && hasRolePermission(
+          get(userDocumentPath(request.auth.uid)).data.roleId,
+          permissionId
+        )
+      );
+    }
+
+    function hasRolePermission(roleId, permissionId) {
+      let rolePath = roleDocumentPath(roleId);
+      return exists(rolePath)
+        && get(rolePath).data.permissionIds is list
+        && permissionId in get(rolePath).data.permissionIds;
+    }
+
+    function validPermissionIds(permissionIds) {
+      return permissionIds is list
+        && permissionIds.hasOnly([
+          'matches.view',
+          'matches.create',
+          'opponents.find',
+          'courts.book',
+          'match_history.view',
+          'leaderboard.view',
+          'courts.manage',
+          'bookings.manage',
+          'users.manage',
+          'roles.manage',
+          'permissions.sync'
+        ]);
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn()
+        && (request.auth.uid == userId || hasPermission('users.manage'));
+      allow list: if hasPermission('users.manage');
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && (
+          request.resource.data.roleId == 'player'
+          || (isSuperAdmin() && request.resource.data.roleId == 'admin')
+        )
+        && request.resource.data.isActive == true
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoUrl',
+          'phoneNumber',
+          'roleId',
+          'isActive',
+          'emailVerified',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow update: if (
+          hasPermission('users.manage')
+          && request.auth.uid != userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'roleId',
+            'isActive',
+            'updatedAt'
+          ])
+          && request.resource.data.roleId is string
+          && exists(roleDocumentPath(request.resource.data.roleId))
+        ) || (
+          isSuperAdmin()
+          && request.auth.uid == userId
+          && request.resource.data.roleId == 'admin'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'roleId',
+            'updatedAt'
+          ])
+        ) || (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayName',
+            'photoUrl',
+            'phoneNumber',
+            'updatedAt'
+          ])
+        );
+
+    }
+
+    match /roles/{roleId} {
+      allow read: if signedIn();
+
+      allow create: if hasPermission('roles.manage')
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && request.resource.data.isSystem == (roleId in ['admin', 'host', 'player'])
+        && validPermissionIds(request.resource.data.permissionIds)
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'description',
+          'permissionIds',
+          'isSystem',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow update: if hasPermission('roles.manage')
+        && resource.data.isSystem != true
+        && request.resource.data.isSystem == false
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && validPermissionIds(request.resource.data.permissionIds)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'permissionIds',
+          'isSystem',
+          'updatedAt'
+        ]);
+
+      allow delete: if hasPermission('roles.manage')
+        && resource.data.isSystem != true;
+    }
+
+    match /permissions/{permissionId} {
+      allow read: if signedIn();
+      allow write: if hasPermission('permissions.sync')
+        && permissionId in [
+          'matches.view',
+          'matches.create',
+          'opponents.find',
+          'courts.book',
+          'match_history.view',
+          'leaderboard.view',
+          'courts.manage',
+          'bookings.manage',
+          'users.manage',
+          'roles.manage',
+          'permissions.sync'
+        ]
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'description',
+          'updatedAt'
+        ]);
+    }
+  }
+}

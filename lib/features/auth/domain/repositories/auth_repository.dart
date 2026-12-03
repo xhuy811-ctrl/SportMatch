@@ -1,4 +1,4 @@
-import 'package:timnhahang/features/auth/domain/entities/user_entity.dart';
+import 'package:sportmatch/features/auth/domain/entities/user_entity.dart';
 
 abstract class AuthRepository {
   Future<UserEntity?> signIn(String email, String password);
