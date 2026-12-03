@@ -6,13 +6,19 @@ import 'package:provider/provider.dart';
 import 'package:sportmatch/app.dart';
 import 'package:sportmatch/core/routing/app_router.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
+import 'package:sportmatch/core/provider/current_user_role_provider.dart';
 import 'package:sportmatch/core/provider/theme_provider.dart';
 
 void main() {
   testWidgets('SportMatch app smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(
       MultiProvider(
-        providers: [ChangeNotifierProvider(create: (_) => ThemeProvider())],
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(
+            create: (_) => CurrentUserRoleProvider.forTesting(roleId: 'player'),
+          ),
+        ],
         child: const MyApp(),
       ),
     );

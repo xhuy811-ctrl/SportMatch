@@ -1,54 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../auth/domain/entities/permission_entity.dart';
-import '../../../auth/domain/entities/role_entity.dart';
-import '../../../auth/domain/entities/user_entity.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/role_entity.dart';
+import '../../../../auth/domain/entities/user_entity.dart';
 import '../providers/admin_management_controller.dart';
 
+enum AdminManagementSection { users, roles }
+
 class AdminManagementPage extends StatelessWidget {
-  const AdminManagementPage({super.key});
+  final AdminManagementSection section;
+
+  const AdminManagementPage({
+    this.section = AdminManagementSection.users,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<AdminManagementController>();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Quản lý người dùng và vai trò')),
-      body: controller.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : controller.errorMessage != null &&
-                !controller.canManageUsers &&
-                !controller.canManageRoles
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  controller.errorMessage!,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (controller.errorMessage != null)
-                  _ErrorBanner(message: controller.errorMessage!),
-                if (controller.canManageUsers)
-                  _UsersSection(controller: controller),
-                if (controller.canManageRoles)
-                  _RolesSection(controller: controller),
-                if (controller.canSyncPermissions)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: controller.syncAuthorizationCatalog,
-                      icon: const Icon(Icons.sync),
-                      label: const Text('Đồng bộ danh mục quyền'),
-                    ),
-                  ),
-              ],
+    if (controller.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (controller.errorMessage != null &&
+        !controller.canAccessAdministration) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(controller.errorMessage!, textAlign: TextAlign.center),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (controller.errorMessage != null)
+          _ErrorBanner(message: controller.errorMessage!),
+        if (section == AdminManagementSection.users && controller.canViewUsers)
+          _UsersSection(controller: controller),
+        if (section == AdminManagementSection.users &&
+            !controller.canViewUsers)
+          const _NoPermission(message: 'Bạn không có quyền xem người dùng.'),
+        if (section == AdminManagementSection.roles &&
+            controller.canAccessRoles)
+          _RolesSection(controller: controller),
+        if (section == AdminManagementSection.roles &&
+            !controller.canAccessRoles)
+          const _NoPermission(message: 'Bạn không có quyền quản lý vai trò.'),
+        if (section == AdminManagementSection.roles &&
+            controller.canSyncPermissions)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: controller.syncAuthorizationCatalog,
+              icon: const Icon(Icons.sync),
+              label: const Text('Đồng bộ danh mục quyền'),
             ),
+          ),
+      ],
     );
   }
 }
@@ -78,6 +90,8 @@ class _UsersSection extends StatelessWidget {
                 (user) => _UserRoleTile(
                   user: user,
                   roles: controller.roles,
+                  canChangeRole:
+                      controller.canUpdateUsers && controller.canViewRoles,
                   onRoleChanged: (roleId) {
                     if (roleId != null) {
                       controller.assignUserRole(user.uid, roleId);
@@ -95,11 +109,13 @@ class _UsersSection extends StatelessWidget {
 class _UserRoleTile extends StatelessWidget {
   final UserEntity user;
   final List<RoleEntity> roles;
+  final bool canChangeRole;
   final ValueChanged<String?> onRoleChanged;
 
   const _UserRoleTile({
     required this.user,
     required this.roles,
+    required this.canChangeRole,
     required this.onRoleChanged,
   });
 
@@ -115,17 +131,19 @@ class _UserRoleTile extends StatelessWidget {
             : user.email ?? user.uid,
       ),
       subtitle: Text(user.email ?? user.uid),
-      trailing: DropdownButton<String>(
-        value: hasCurrentRole ? user.roleId : null,
-        hint: const Text('Chọn vai trò'),
-        onChanged: roles.isEmpty ? null : onRoleChanged,
-        items: roles
-            .map(
-              (role) =>
-                  DropdownMenuItem(value: role.id, child: Text(role.name)),
+      trailing: canChangeRole
+          ? DropdownButton<String>(
+              value: hasCurrentRole ? user.roleId : null,
+              hint: const Text('Chọn vai trò'),
+              onChanged: roles.isEmpty ? null : onRoleChanged,
+              items: roles
+                  .map(
+                    (role) =>
+                        DropdownMenuItem(value: role.id, child: Text(role.name)),
+                  )
+                  .toList(),
             )
-            .toList(),
-      ),
+          : Text(hasCurrentRole ? roles.firstWhere((r) => r.id == user.roleId).name : user.roleId),
     );
   }
 }
@@ -151,15 +169,18 @@ class _RolesSection extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                FilledButton.icon(
-                  onPressed: () => _showRoleForm(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Tạo vai trò'),
-                ),
+                if (controller.canCreateRoles)
+                  FilledButton.icon(
+                    onPressed: () => _showRoleForm(context),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Tạo vai trò'),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
-            if (controller.roles.isEmpty)
+            if (!controller.canViewRoles)
+              const Text('Bạn không có quyền xem danh sách vai trò.')
+            else if (controller.roles.isEmpty)
               const Text(
                 'Chưa có vai trò. Hãy đồng bộ danh mục để tạo các vai trò mặc định.',
               )
@@ -173,7 +194,9 @@ class _RolesSection extends StatelessWidget {
                     '${role.isSystem ? ' · Hệ thống' : ''}',
                   ),
                   isThreeLine: true,
-                  trailing: role.isSystem
+                  trailing: role.isSystem ||
+                          (!controller.canUpdateRoles &&
+                              !controller.canDeleteRoles)
                       ? null
                       : PopupMenuButton<String>(
                           onSelected: (action) {
@@ -183,12 +206,17 @@ class _RolesSection extends StatelessWidget {
                               controller.deleteRole(role.id);
                             }
                           },
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text('Chỉnh sửa'),
-                            ),
-                            PopupMenuItem(value: 'delete', child: Text('Xóa')),
+                          itemBuilder: (context) => [
+                            if (controller.canUpdateRoles)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Chỉnh sửa'),
+                              ),
+                            if (controller.canDeleteRoles)
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Xóa'),
+                              ),
                           ],
                         ),
                 ),
@@ -351,5 +379,14 @@ class _ErrorBanner extends StatelessWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
       ),
     );
+  }
+
+  class _NoPermission extends StatelessWidget {
+    final String message;
+
+    const _NoPermission({required this.message});
+
+    @override
+    Widget build(BuildContext context) => Center(child: Text(message));
   }
 }

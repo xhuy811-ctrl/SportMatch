@@ -7,7 +7,9 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return signedIn() && request.auth.token.email == 'admin@123.com';
+      return signedIn()
+        && request.auth.token.email == 'admin@123.com'
+        && request.auth.token.email_verified == true;
     }
 
     function userDocumentPath(uid) {
@@ -35,7 +37,58 @@ service cloud.firestore {
       let rolePath = roleDocumentPath(roleId);
       return exists(rolePath)
         && get(rolePath).data.permissionIds is list
-        && permissionId in get(rolePath).data.permissionIds;
+        && (
+          permissionId in get(rolePath).data.permissionIds
+          || hasLegacyPermission(
+            get(rolePath).data.permissionIds,
+            permissionId
+          )
+        );
+    }
+
+    function hasLegacyPermission(permissionIds, permissionId) {
+      return (
+          'users.manage' in permissionIds
+          && permissionId in [
+            'users.view',
+            'users.create',
+            'users.update',
+            'users.delete'
+          ]
+        ) || (
+          'roles.manage' in permissionIds
+          && permissionId in [
+            'roles.view',
+            'roles.create',
+            'roles.update',
+            'roles.delete'
+          ]
+        ) || (
+          'courts.manage' in permissionIds
+          && permissionId in [
+            'courts.view',
+            'courts.create',
+            'courts.update',
+            'courts.delete'
+          ]
+        ) || (
+          'bookings.manage' in permissionIds
+          && permissionId in [
+            'bookings.view',
+            'bookings.create',
+            'bookings.update',
+            'bookings.delete'
+          ]
+        ) || (
+          'permissions.sync' in permissionIds
+          && permissionId in ['permissions.create', 'permissions.update']
+        ) || (
+          'opponents.find' in permissionIds
+          && permissionId == 'opponents.view'
+        ) || (
+          'courts.book' in permissionIds
+          && permissionId == 'bookings.create'
+        );
     }
 
     function validPermissionIds(permissionIds) {
@@ -43,30 +96,62 @@ service cloud.firestore {
         && permissionIds.hasOnly([
           'matches.view',
           'matches.create',
-          'opponents.find',
-          'courts.book',
+          'matches.update',
+          'matches.delete',
+          'opponents.view',
+          'opponents.create',
+          'opponents.update',
+          'opponents.delete',
+          'courts.view',
+          'courts.create',
+          'courts.update',
+          'courts.delete',
+          'bookings.view',
+          'bookings.create',
+          'bookings.update',
+          'bookings.delete',
           'match_history.view',
+          'match_history.create',
+          'match_history.update',
+          'match_history.delete',
           'leaderboard.view',
-          'courts.manage',
-          'bookings.manage',
-          'users.manage',
-          'roles.manage',
-          'permissions.sync'
+          'leaderboard.create',
+          'leaderboard.update',
+          'leaderboard.delete',
+          'users.view',
+          'users.create',
+          'users.update',
+          'users.delete',
+          'roles.view',
+          'roles.create',
+          'roles.update',
+          'roles.delete',
+          'permissions.view',
+          'permissions.create',
+          'permissions.update',
+          'permissions.delete'
         ]);
     }
 
     match /users/{userId} {
       allow get: if signedIn()
-        && (request.auth.uid == userId || hasPermission('users.manage'));
-      allow list: if hasPermission('users.manage');
+        && (request.auth.uid == userId || hasPermission('users.view'));
+      allow list: if hasPermission('users.view');
 
-      allow create: if signedIn()
-        && request.auth.uid == userId
-        && request.resource.data.uid == userId
-        && (
-          request.resource.data.roleId == 'player'
-          || (isSuperAdmin() && request.resource.data.roleId == 'admin')
+      allow create: if (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.roleId == 'player'
+        ) || (
+          isSuperAdmin()
+          && request.auth.uid == userId
+          && request.resource.data.roleId == 'admin'
+        ) || (
+          hasPermission('users.create')
+          && request.resource.data.roleId is string
+          && exists(roleDocumentPath(request.resource.data.roleId))
         )
+        && request.resource.data.uid == userId
         && request.resource.data.isActive == true
         && request.resource.data.keys().hasOnly([
           'uid',
@@ -82,7 +167,7 @@ service cloud.firestore {
         ]);
 
       allow update: if (
-          hasPermission('users.manage')
+          hasPermission('users.update')
           && request.auth.uid != userId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'roleId',
@@ -110,12 +195,21 @@ service cloud.firestore {
           ])
         );
 
+        allow delete: if hasPermission('users.delete');
     }
 
     match /roles/{roleId} {
-      allow read: if signedIn();
+        allow get: if signedIn()
+          && (
+            (
+              exists(userDocumentPath(request.auth.uid))
+              && get(userDocumentPath(request.auth.uid)).data.roleId == roleId
+            )
+            || hasPermission('roles.view')
+          );
+        allow list: if hasPermission('roles.view');
 
-      allow create: if hasPermission('roles.manage')
+        allow create: if hasPermission('roles.create')
         && request.resource.data.name is string
         && request.resource.data.description is string
         && request.resource.data.isSystem == (roleId in ['admin', 'host', 'player'])
@@ -129,7 +223,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow update: if hasPermission('roles.manage')
+      allow update: if hasPermission('roles.update')
         && resource.data.isSystem != true
         && request.resource.data.isSystem == false
         && request.resource.data.name is string
@@ -143,25 +237,92 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if hasPermission('roles.manage')
+      allow delete: if hasPermission('roles.delete')
         && resource.data.isSystem != true;
     }
 
+    match /matches/{matchId} {
+      allow get, list: if hasPermission('matches.view');
+      allow create: if hasPermission('matches.create');
+      allow update: if hasPermission('matches.update');
+      allow delete: if hasPermission('matches.delete');
+    }
+
+    match /opponents/{opponentId} {
+      allow get, list: if hasPermission('opponents.view');
+      allow create: if hasPermission('opponents.create');
+      allow update: if hasPermission('opponents.update');
+      allow delete: if hasPermission('opponents.delete');
+    }
+
+    match /courts/{courtId} {
+      allow get, list: if hasPermission('courts.view');
+      allow create: if hasPermission('courts.create');
+      allow update: if hasPermission('courts.update');
+      allow delete: if hasPermission('courts.delete');
+    }
+
+    match /bookings/{bookingId} {
+      allow get, list: if hasPermission('bookings.view');
+      allow create: if hasPermission('bookings.create');
+      allow update: if hasPermission('bookings.update');
+      allow delete: if hasPermission('bookings.delete');
+    }
+
+    match /match_history/{entryId} {
+      allow get, list: if hasPermission('match_history.view');
+      allow create: if hasPermission('match_history.create');
+      allow update: if hasPermission('match_history.update');
+      allow delete: if hasPermission('match_history.delete');
+    }
+
+    match /leaderboard/{entryId} {
+      allow get, list: if hasPermission('leaderboard.view');
+      allow create: if hasPermission('leaderboard.create');
+      allow update: if hasPermission('leaderboard.update');
+      allow delete: if hasPermission('leaderboard.delete');
+    }
+
     match /permissions/{permissionId} {
-      allow read: if signedIn();
-      allow write: if hasPermission('permissions.sync')
+      allow get, list: if hasPermission('permissions.view');
+      allow create: if hasPermission('permissions.create')
         && permissionId in [
           'matches.view',
           'matches.create',
-          'opponents.find',
-          'courts.book',
+          'matches.update',
+          'matches.delete',
+          'opponents.view',
+          'opponents.create',
+          'opponents.update',
+          'opponents.delete',
+          'courts.view',
+          'courts.create',
+          'courts.update',
+          'courts.delete',
+          'bookings.view',
+          'bookings.create',
+          'bookings.update',
+          'bookings.delete',
           'match_history.view',
+          'match_history.create',
+          'match_history.update',
+          'match_history.delete',
           'leaderboard.view',
-          'courts.manage',
-          'bookings.manage',
-          'users.manage',
-          'roles.manage',
-          'permissions.sync'
+          'leaderboard.create',
+          'leaderboard.update',
+          'leaderboard.delete',
+          'users.view',
+          'users.create',
+          'users.update',
+          'users.delete',
+          'roles.view',
+          'roles.create',
+          'roles.update',
+          'roles.delete',
+          'permissions.view',
+          'permissions.create',
+          'permissions.update',
+          'permissions.delete'
         ]
         && request.resource.data.name is string
         && request.resource.data.description is string
@@ -170,6 +331,53 @@ service cloud.firestore {
           'description',
           'updatedAt'
         ]);
+      allow update: if hasPermission('permissions.update')
+        && permissionId in [
+          'matches.view',
+          'matches.create',
+          'matches.update',
+          'matches.delete',
+          'opponents.view',
+          'opponents.create',
+          'opponents.update',
+          'opponents.delete',
+          'courts.view',
+          'courts.create',
+          'courts.update',
+          'courts.delete',
+          'bookings.view',
+          'bookings.create',
+          'bookings.update',
+          'bookings.delete',
+          'match_history.view',
+          'match_history.create',
+          'match_history.update',
+          'match_history.delete',
+          'leaderboard.view',
+          'leaderboard.create',
+          'leaderboard.update',
+          'leaderboard.delete',
+          'users.view',
+          'users.create',
+          'users.update',
+          'users.delete',
+          'roles.view',
+          'roles.create',
+          'roles.update',
+          'roles.delete',
+          'permissions.view',
+          'permissions.create',
+          'permissions.update',
+          'permissions.delete'
+        ]
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'description',
+          'updatedAt'
+        ]);
+      allow delete: if hasPermission('permissions.delete');
     }
   }
 }

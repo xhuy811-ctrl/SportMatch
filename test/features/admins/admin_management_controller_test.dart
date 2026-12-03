@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sportmatch/features/admins/domain/repositories/admin_repository.dart';
-import 'package:sportmatch/features/admins/domain/usecases/admin_management_use_cases.dart';
-import 'package:sportmatch/features/admins/presentation/providers/admin_management_controller.dart';
+import 'package:sportmatch/features/admins/access_management/domain/repositories/admin_repository.dart';
+import 'package:sportmatch/features/admins/access_management/domain/usecases/admin_management_use_cases.dart';
+import 'package:sportmatch/features/admins/access_management/presentation/providers/admin_management_controller.dart';
 import 'package:sportmatch/features/auth/domain/entities/permission_entity.dart';
 import 'package:sportmatch/features/auth/domain/entities/role_entity.dart';
 import 'package:sportmatch/features/auth/domain/entities/user_entity.dart';
@@ -74,6 +74,52 @@ void main() {
 
     expect(repository.assignedRole, isNull);
     expect(controller.errorMessage, contains('Không thể tự thay đổi'));
+  });
+
+  test(
+    'verified configured super-admin email gets admin access directly',
+    () async {
+      final repository = _FakeAdminRepository(
+        currentUser: const UserEntity(uid: 'super-admin-1', roleId: 'player'),
+        currentRole: RoleEntity.player,
+      );
+      final controller = AdminManagementController(
+        AdminManagementUseCases(repository),
+        currentUserId: 'super-admin-1',
+        currentUserEmail: 'ADMIN@123.COM',
+        currentUserEmailVerified: true,
+        superAdminEmail: 'admin@123.com',
+      );
+      addTearDown(controller.dispose);
+
+      await controller.load();
+
+      expect(controller.canManageUsers, isTrue);
+      expect(controller.canManageRoles, isTrue);
+      expect(controller.canSyncPermissions, isTrue);
+      expect(controller.errorMessage, isNull);
+    },
+  );
+
+  test('unverified configured email does not get super-admin access', () async {
+    final repository = _FakeAdminRepository(
+      currentUser: const UserEntity(uid: 'super-admin-1', roleId: 'player'),
+      currentRole: RoleEntity.player,
+    );
+    final controller = AdminManagementController(
+      AdminManagementUseCases(repository),
+      currentUserId: 'super-admin-1',
+      currentUserEmail: 'admin@123.com',
+      currentUserEmailVerified: false,
+      superAdminEmail: 'admin@123.com',
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+
+    expect(controller.canManageUsers, isFalse);
+    expect(controller.canManageRoles, isFalse);
+    expect(controller.errorMessage, contains('không có quyền'));
   });
 }
 

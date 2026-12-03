@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../auth/domain/entities/role_entity.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/role_entity.dart';
 
 class RoleModel extends RoleEntity {
   const RoleModel({
@@ -24,8 +25,8 @@ class RoleModel extends RoleEntity {
       id: document.id,
       name: data['name'] as String? ?? document.id,
       description: data['description'] as String? ?? '',
-      permissionIds: Set<String>.from(
-        data['permissionIds'] as List<dynamic>? ?? const [],
+      permissionIds: PermissionIds.normalize(
+        (data['permissionIds'] as List<dynamic>? ?? const []).whereType<String>(),
       ),
       isSystem: data['isSystem'] as bool? ?? false,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),

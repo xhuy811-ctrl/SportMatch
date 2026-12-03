@@ -55,12 +55,12 @@ class _LoginPageState extends State<LoginPage> {
       if (user == null) {
         throw StateError('Firebase không trả về tài khoản đã đăng nhập.');
       }
-      await FirebaseUserProfileDatasource(
+      final roleId = await FirebaseUserProfileDatasource(
         FirebaseFirestore.instance,
         superAdminEmail: FirebaseConfig.superAdminEmail,
       ).ensureProfile(user);
       if (!mounted) return;
-      context.go(AppRoutes.home);
+      context.go(AppRoutes.homeForRole(roleId));
     } on fb.FirebaseAuthException catch (e) {
       if (mounted) {
         setState(() => _errorMessage = _firebaseErrorMessage(e.code));

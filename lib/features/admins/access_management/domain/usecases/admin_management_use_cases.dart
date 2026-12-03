@@ -1,6 +1,6 @@
-import '../../../auth/domain/entities/permission_entity.dart';
-import '../../../auth/domain/entities/role_entity.dart';
-import '../../../auth/domain/entities/user_entity.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/role_entity.dart';
+import '../../../../auth/domain/entities/user_entity.dart';
 import '../repositories/admin_repository.dart';
 
 class AdminManagementUseCases {

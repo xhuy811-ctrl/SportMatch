@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../auth/data/models/user_model.dart';
-import '../../../auth/domain/entities/permission_entity.dart';
-import '../../../auth/domain/entities/role_entity.dart';
-import '../../../auth/domain/entities/user_entity.dart';
+import '../../../../auth/data/models/user_model.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/role_entity.dart';
+import '../../../../auth/domain/entities/user_entity.dart';
 import '../models/permission_model.dart';
 import '../models/role_model.dart';
 

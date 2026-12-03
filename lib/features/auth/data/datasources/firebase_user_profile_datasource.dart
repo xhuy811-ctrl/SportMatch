@@ -12,10 +12,10 @@ class FirebaseUserProfileDatasource {
     required this.superAdminEmail,
   });
 
-  Future<void> ensureProfile(firebase_auth.User user) async {
+  Future<String> ensureProfile(firebase_auth.User user) async {
     final profile = _firestore.collection('users').doc(user.uid);
     final snapshot = await profile.get();
-    final isSuperAdmin = _matchesSuperAdminEmail(user.email);
+    final isSuperAdmin = _matchesSuperAdminEmail(user);
 
     if (snapshot.exists) {
       if (isSuperAdmin && snapshot.data()?['roleId'] != 'admin') {
@@ -23,10 +23,13 @@ class FirebaseUserProfileDatasource {
           'roleId': 'admin',
           'updatedAt': FieldValue.serverTimestamp(),
         });
+        return 'admin';
       }
-      return;
+      final roleId = snapshot.data()?['roleId'];
+      return roleId is String && roleId.isNotEmpty ? roleId : 'player';
     }
 
+    final roleId = isSuperAdmin ? 'admin' : 'player';
     await profile.set(
       UserModel(
         uid: user.uid,
@@ -34,17 +37,19 @@ class FirebaseUserProfileDatasource {
         displayName: user.displayName,
         photoUrl: user.photoURL,
         phoneNumber: user.phoneNumber,
-        roleId: isSuperAdmin ? 'admin' : 'player',
+        roleId: roleId,
         emailVerified: user.emailVerified,
         createdAt: user.metadata.creationTime,
       ).toFirestore(),
     );
+    return roleId;
   }
 
-  bool _matchesSuperAdminEmail(String? email) {
+  bool _matchesSuperAdminEmail(firebase_auth.User user) {
     final configuredEmail = superAdminEmail?.trim().toLowerCase();
     return configuredEmail != null &&
         configuredEmail.isNotEmpty &&
-        email?.trim().toLowerCase() == configuredEmail;
+        user.emailVerified &&
+        user.email?.trim().toLowerCase() == configuredEmail;
   }
 }

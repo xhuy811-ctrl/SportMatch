@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
 
 class PermissionModel extends PermissionEntity {
   const PermissionModel({

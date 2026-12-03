@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../config/firebase_config.dart';
-import '../../features/admins/domain/repositories/admin_repository.dart';
-import '../../features/admins/domain/usecases/admin_management_use_cases.dart';
-import '../../features/admins/presentation/pages/admin_management_page.dart';
-import '../../features/admins/presentation/providers/admin_management_controller.dart';
+import '../provider/current_user_role_provider.dart';
+import '../../features/admins/access_management/domain/repositories/admin_repository.dart';
+import '../../features/admins/access_management/domain/usecases/admin_management_use_cases.dart';
+import '../../features/admins/access_management/presentation/pages/admin_management_page.dart';
+import '../../features/admins/access_management/presentation/providers/admin_management_controller.dart';
 import '../presentation/bottom_navigation/sportmatch_bottom_nav.dart';
 import '../presentation/widgets/sportmatch_header.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/signup_page.dart';
+import '../../features/hosts/booking_management/presentation/pages/booking_management_page.dart';
+import '../../features/hosts/court_management/presentation/pages/court_management_page.dart';
 import '../../features/players/court_booking/presentation/pages/court_booking_page.dart';
 import '../../features/players/find_opponent/presentation/pages/find_opponent_page.dart';
 import '../../features/players/home/presentation/pages/home_page.dart';
@@ -31,25 +34,50 @@ class AppGoRouter {
         path: AppRoutes.signup,
         builder: (context, state) => const SignUpPage(),
       ),
-      GoRoute(
-        path: AppRoutes.admin,
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (context) => AdminManagementController(
-            AdminManagementUseCases(context.read<AdminRepository>()),
-            currentUserId: FirebaseAuth.instance.currentUser?.uid,
-            currentUserEmail: FirebaseAuth.instance.currentUser?.email,
-            superAdminEmail: FirebaseConfig.superAdminEmail,
-          )..load(),
-          child: const AdminManagementPage(),
-        ),
-      ),
       ShellRoute(
-        builder: (context, state, child) => Scaffold(
-          appBar: const SportMatchHeader(),
-          body: child,
-          bottomNavigationBar: SportMatchBottomNav(currentPath: state.uri.path),
-        ),
+        builder: (context, state, child) {
+          final roleProvider = context.watch<CurrentUserRoleProvider>();
+          final roleId = roleProvider.roleId;
+          return Scaffold(
+            appBar: const SportMatchHeader(),
+            body: child,
+            bottomNavigationBar: roleId == null
+                ? roleProvider.isLoading
+                      ? const LinearProgressIndicator()
+                      : roleProvider.errorMessage == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            roleProvider.errorMessage!,
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                : SportMatchBottomNav(
+                    currentPath: state.uri.path,
+                    roleId: roleId,
+                  ),
+          );
+        },
         routes: [
+          GoRoute(
+            path: AppRoutes.admin,
+            builder: (context, state) =>
+                _buildAdminPage(context, AdminManagementSection.users),
+          ),
+          GoRoute(
+            path: AppRoutes.adminRoles,
+            builder: (context, state) =>
+                _buildAdminPage(context, AdminManagementSection.roles),
+          ),
+          GoRoute(
+            path: AppRoutes.hostCourts,
+            builder: (context, state) => const CourtManagementPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.hostBookings,
+            builder: (context, state) => const BookingManagementPage(),
+          ),
           GoRoute(
             path: AppRoutes.home,
             builder: (context, state) => const HomePage(),
@@ -74,4 +102,21 @@ class AppGoRouter {
       ),
     ],
   );
+
+  static Widget _buildAdminPage(
+    BuildContext context,
+    AdminManagementSection section,
+  ) {
+    return ChangeNotifierProvider(
+      create: (context) => AdminManagementController(
+        AdminManagementUseCases(context.read<AdminRepository>()),
+        currentUserId: FirebaseAuth.instance.currentUser?.uid,
+        currentUserEmail: FirebaseAuth.instance.currentUser?.email,
+        currentUserEmailVerified:
+            FirebaseAuth.instance.currentUser?.emailVerified ?? false,
+        superAdminEmail: FirebaseConfig.superAdminEmail,
+      )..load(),
+      child: AdminManagementPage(section: section),
+    );
+  }
 }

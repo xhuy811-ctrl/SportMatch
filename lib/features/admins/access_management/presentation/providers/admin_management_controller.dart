@@ -3,21 +3,23 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../auth/domain/entities/permission_entity.dart';
-import '../../../auth/domain/entities/role_entity.dart';
-import '../../../auth/domain/entities/user_entity.dart';
+import '../../../../auth/domain/entities/permission_entity.dart';
+import '../../../../auth/domain/entities/role_entity.dart';
+import '../../../../auth/domain/entities/user_entity.dart';
 import '../../domain/usecases/admin_management_use_cases.dart';
 
 class AdminManagementController extends ChangeNotifier {
   final AdminManagementUseCases _useCases;
   final String? currentUserId;
   final String? currentUserEmail;
+  final bool currentUserEmailVerified;
   final String? superAdminEmail;
 
   AdminManagementController(
     this._useCases, {
     required this.currentUserId,
     this.currentUserEmail,
+    this.currentUserEmailVerified = false,
     this.superAdminEmail,
   });
 
@@ -25,8 +27,12 @@ class AdminManagementController extends ChangeNotifier {
   List<RoleEntity> roles = const [];
   String? errorMessage;
   bool isLoading = true;
-  bool canManageUsers = false;
-  bool canManageRoles = false;
+  bool canViewUsers = false;
+  bool canUpdateUsers = false;
+  bool canViewRoles = false;
+  bool canCreateRoles = false;
+  bool canUpdateRoles = false;
+  bool canDeleteRoles = false;
   bool canSyncPermissions = false;
 
   StreamSubscription<List<UserEntity>>? _usersSubscription;
@@ -42,9 +48,7 @@ class AdminManagementController extends ChangeNotifier {
 
     try {
       if (_isSuperAdmin) {
-        canManageUsers = true;
-        canManageRoles = true;
-        canSyncPermissions = true;
+        _setPermissions(PermissionEntity.ids);
         _watchAdminData();
         return;
       }
@@ -61,11 +65,8 @@ class AdminManagementController extends ChangeNotifier {
         return;
       }
 
-      canManageUsers = role.hasPermission(PermissionIds.manageUsers);
-      canManageRoles = role.hasPermission(PermissionIds.manageRoles);
-      canSyncPermissions =
-          canManageRoles && role.hasPermission(PermissionIds.syncPermissions);
-      if (!canManageUsers && !canManageRoles) {
+      _setPermissions(role.permissionIds);
+      if (!canAccessAdministration) {
         errorMessage = 'Tài khoản không có quyền truy cập trang quản trị.';
         return;
       }
@@ -83,9 +84,24 @@ class AdminManagementController extends ChangeNotifier {
     }
   }
 
+  bool get canAccessAdministration =>
+      canViewUsers ||
+      canUpdateUsers ||
+      canAccessRoles ||
+      canSyncPermissions;
+
+  bool get canAccessRoles =>
+      canViewRoles ||
+      canCreateRoles ||
+      canUpdateRoles ||
+      canDeleteRoles;
+
   Future<void> assignUserRole(String uid, String roleId) async {
-    if (!canManageUsers) {
-      return _setError('Bạn không có quyền quản lý người dùng.');
+    if (!canUpdateUsers) {
+      return _setError('Bạn không có quyền cập nhật người dùng.');
+    }
+    if (!canViewRoles) {
+      return _setError('Bạn không có quyền xem danh sách vai trò.');
     }
     if (uid == currentUserId) {
       return _setError(
@@ -96,12 +112,15 @@ class AdminManagementController extends ChangeNotifier {
   }
 
   Future<void> saveRole(RoleEntity role) async {
-    if (!canManageRoles) {
-      return _setError('Bạn không có quyền quản lý vai trò.');
-    }
     if (role.isSystem ||
         RoleEntity.systemRoles.any((item) => item.id == role.id)) {
       return _setError('Không thể chỉnh sửa vai trò hệ thống.');
+    }
+    if (role.id.isEmpty && !canCreateRoles) {
+      return _setError('Bạn không có quyền tạo vai trò.');
+    }
+    if (role.id.isNotEmpty && !canUpdateRoles) {
+      return _setError('Bạn không có quyền cập nhật vai trò.');
     }
     if (role.name.trim().isEmpty) {
       return _setError('Vui lòng nhập tên vai trò.');
@@ -115,8 +134,8 @@ class AdminManagementController extends ChangeNotifier {
   }
 
   Future<void> deleteRole(String roleId) async {
-    if (!canManageRoles) {
-      return _setError('Bạn không có quyền quản lý vai trò.');
+    if (!canDeleteRoles) {
+      return _setError('Bạn không có quyền xóa vai trò.');
     }
     if (RoleEntity.systemRoles.any((item) => item.id == roleId)) {
       return _setError('Không thể xóa vai trò hệ thống.');
@@ -150,21 +169,34 @@ class AdminManagementController extends ChangeNotifier {
   String _firebaseErrorMessage(FirebaseException error) =>
       error.message ?? 'Lỗi Firebase: ${error.code}';
 
+  void _setPermissions(Set<String> permissions) {
+    canViewUsers = permissions.contains(PermissionIds.usersView);
+    canUpdateUsers = permissions.contains(PermissionIds.usersUpdate);
+    canViewRoles = permissions.contains(PermissionIds.rolesView);
+    canCreateRoles = permissions.contains(PermissionIds.rolesCreate);
+    canUpdateRoles = permissions.contains(PermissionIds.rolesUpdate);
+    canDeleteRoles = permissions.contains(PermissionIds.rolesDelete);
+    canSyncPermissions =
+        permissions.contains(PermissionIds.permissionsCreate) &&
+        permissions.contains(PermissionIds.permissionsUpdate);
+  }
+
   bool get _isSuperAdmin {
     final configuredEmail = superAdminEmail?.trim().toLowerCase();
     return configuredEmail != null &&
         configuredEmail.isNotEmpty &&
+        currentUserEmailVerified &&
         currentUserEmail?.trim().toLowerCase() == configuredEmail;
   }
 
   void _watchAdminData() {
-    if (canManageUsers) {
+    if (canViewUsers) {
       _usersSubscription = _useCases.watchUsers().listen((value) {
         users = value;
         notifyListeners();
       }, onError: _handleStreamError);
     }
-    if (canManageUsers || canManageRoles) {
+    if (canViewRoles) {
       _rolesSubscription = _useCases.watchRoles().listen((value) {
         roles = value;
         notifyListeners();

@@ -6,6 +6,8 @@
 2. Copy `.env.example` to `.env` and set the Firebase client configuration for the target platform.
 3. Deploy the Firestore security rules with `firebase deploy --only firestore:rules --project <your-project-id>`.
 4. Set `FIREBASE_SUPER_ADMIN_EMAIL` in `.env` to the existing Firebase Auth account's email, and keep the same email in `firestore.rules`'s `isSuperAdmin()` check.
-5. Deploy the updated rules, sign in with that account, open `/admin`, and choose **Đồng bộ danh mục quyền** to publish the hard-coded permission catalog and missing built-in roles.
+5. Verify the account's email in Firebase Authentication, deploy the updated rules, sign in with that account, open `/admin/roles`, and choose **Đồng bộ danh mục quyền** to publish the hard-coded permission catalog and missing built-in roles.
 
-The email is an identifier, not a credential; never put the account password in `.env`. Firestore Rules provide the actual server-side authorization. New signups receive the `player` role; the configured super-admin profile is assigned `admin` on login. Custom roles can be created from `/admin` using the fixed Flutter permission catalog.
+The email is an identifier, not a credential; never put the account password in `.env`. Firestore Rules provide the actual server-side authorization. New signups receive the `player` role; the configured super-admin profile is assigned `admin` on login. User access is managed at `/admin`, while roles and the permission catalog are managed at `/admin/roles`.
+
+After login, the app routes to the landing page for the Firestore profile role and the shared bottom navigation reflects it: players see the five player destinations, hosts see court and booking management, and admins see the access-management page. Host management pages are initial placeholders.

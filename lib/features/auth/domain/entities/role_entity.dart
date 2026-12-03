@@ -27,12 +27,14 @@ class RoleEntity extends Equatable {
     name: 'Người chơi',
     description: 'Vai trò mặc định dành cho người chơi.',
     permissionIds: {
-      PermissionIds.viewMatches,
-      PermissionIds.createMatches,
-      PermissionIds.findOpponents,
-      PermissionIds.bookCourts,
-      PermissionIds.viewMatchHistory,
-      PermissionIds.viewLeaderboard,
+      PermissionIds.matchesView,
+      PermissionIds.matchesCreate,
+      PermissionIds.opponentsView,
+      PermissionIds.courtsView,
+      PermissionIds.bookingsView,
+      PermissionIds.bookingsCreate,
+      PermissionIds.matchHistoryView,
+      PermissionIds.leaderboardView,
     },
     isSystem: true,
   );
@@ -42,34 +44,28 @@ class RoleEntity extends Equatable {
     name: 'Chủ sân',
     description: 'Quản lý sân và lịch đặt sân.',
     permissionIds: {
-      PermissionIds.viewMatches,
-      PermissionIds.manageCourts,
-      PermissionIds.manageBookings,
+      PermissionIds.matchesView,
+      PermissionIds.courtsView,
+      PermissionIds.courtsCreate,
+      PermissionIds.courtsUpdate,
+      PermissionIds.courtsDelete,
+      PermissionIds.bookingsView,
+      PermissionIds.bookingsCreate,
+      PermissionIds.bookingsUpdate,
+      PermissionIds.bookingsDelete,
     },
     isSystem: true,
   );
 
-  static const admin = RoleEntity(
+  static final admin = RoleEntity(
     id: 'admin',
     name: 'Quản trị viên',
     description: 'Quản lý toàn bộ chức năng hệ thống.',
-    permissionIds: {
-      PermissionIds.viewMatches,
-      PermissionIds.createMatches,
-      PermissionIds.findOpponents,
-      PermissionIds.bookCourts,
-      PermissionIds.viewMatchHistory,
-      PermissionIds.viewLeaderboard,
-      PermissionIds.manageCourts,
-      PermissionIds.manageBookings,
-      PermissionIds.manageUsers,
-      PermissionIds.manageRoles,
-      PermissionIds.syncPermissions,
-    },
+    permissionIds: PermissionEntity.ids,
     isSystem: true,
   );
 
-  static const systemRoles = [player, host, admin];
+  static final systemRoles = [player, host, admin];
 
   @override
   List<Object?> get props => [
