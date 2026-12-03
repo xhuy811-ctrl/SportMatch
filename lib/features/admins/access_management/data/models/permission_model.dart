@@ -5,6 +5,8 @@ import '../../../../auth/domain/entities/permission_entity.dart';
 class PermissionModel extends PermissionEntity {
   const PermissionModel({
     required super.id,
+    required super.resourceId,
+    required super.action,
     required super.name,
     required super.description,
   });
@@ -12,6 +14,8 @@ class PermissionModel extends PermissionEntity {
   factory PermissionModel.fromEntity(PermissionEntity permission) =>
       PermissionModel(
         id: permission.id,
+        resourceId: permission.resourceId,
+        action: permission.action,
         name: permission.name,
         description: permission.description,
       );

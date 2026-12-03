@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -22,9 +25,66 @@ import '../../features/players/leaderboard/presentation/pages/leaderboard_page.d
 import '../../features/players/match_history/presentation/pages/match_history_page.dart';
 import 'app_routes.dart';
 
+class GoRouterRefreshStream extends ChangeNotifier {
+  late final StreamSubscription<User?> _subscription;
+
+  GoRouterRefreshStream(Stream<User?> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}
+
 class AppGoRouter {
   static final GoRouter router = GoRouter(
     initialLocation: AppRoutes.home,
+    refreshListenable: Firebase.apps.isEmpty
+        ? null
+        : GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
+    redirect: (context, state) async {
+      if (Firebase.apps.isEmpty) return null;
+
+      final location = state.uri.path;
+      final isAuthRoute =
+          location == AppRoutes.login || location == AppRoutes.signup;
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        return isAuthRoute ? null : AppRoutes.login;
+      }
+
+      final roleProvider = context.read<CurrentUserRoleProvider>();
+      if (!roleProvider.isLoading && roleProvider.errorMessage != null) {
+        await FirebaseAuth.instance.signOut();
+        return AppRoutes.login;
+      }
+
+      if (isAuthRoute) {
+        final roleId = roleProvider.roleId;
+        return roleId == null ? null : AppRoutes.homeForRole(roleId);
+      }
+
+      try {
+        await user.getIdToken(true);
+      } on FirebaseAuthException catch (error) {
+        const invalidSessionCodes = {
+          'invalid-user-token',
+          'user-token-expired',
+          'session-cookie-revoked',
+          'user-disabled',
+        };
+        if (invalidSessionCodes.contains(error.code)) {
+          await FirebaseAuth.instance.signOut();
+          return AppRoutes.login;
+        }
+      }
+
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.login,

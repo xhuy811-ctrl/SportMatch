@@ -84,6 +84,10 @@ class AdminManagementController extends ChangeNotifier {
     }
   }
 
+  bool get canManageUsers => canViewUsers || canUpdateUsers;
+
+  bool get canManageRoles => canAccessRoles;
+
   bool get canAccessAdministration =>
       canViewUsers ||
       canUpdateUsers ||
@@ -117,7 +121,7 @@ class AdminManagementController extends ChangeNotifier {
       return _setError('Không thể chỉnh sửa vai trò hệ thống.');
     }
     if (role.id.isEmpty && !canCreateRoles) {
-      return _setError('Bạn không có quyền tạo vai trò.');
+      return _setError('Bạn không có quyền quản lý vai trò: không thể tạo vai trò.');
     }
     if (role.id.isNotEmpty && !canUpdateRoles) {
       return _setError('Bạn không có quyền cập nhật vai trò.');

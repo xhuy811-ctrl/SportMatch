@@ -381,12 +381,13 @@ class _ErrorBanner extends StatelessWidget {
     );
   }
 
-  class _NoPermission extends StatelessWidget {
-    final String message;
+}
 
-    const _NoPermission({required this.message});
+class _NoPermission extends StatelessWidget {
+  final String message;
 
-    @override
-    Widget build(BuildContext context) => Center(child: Text(message));
-  }
+  const _NoPermission({required this.message});
+
+  @override
+  Widget build(BuildContext context) => Center(child: Text(message));
 }
