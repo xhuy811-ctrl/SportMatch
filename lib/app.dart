@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/config/app_theme.dart';
 import 'core/provider/theme_provider.dart';
-import 'core/routing/app_router.dart';
+import 'core/routing/app_go_router.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

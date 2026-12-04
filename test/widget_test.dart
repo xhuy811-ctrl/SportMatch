@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sportmatch/app.dart';
-import 'package:sportmatch/core/routing/app_router.dart';
+import 'package:sportmatch/core/routing/app_go_router.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
 import 'package:sportmatch/core/provider/current_user_role_provider.dart';
 import 'package:sportmatch/core/provider/theme_provider.dart';

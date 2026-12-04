@@ -4,8 +4,8 @@ import 'package:firebase_core/firebase_core.dart' as fbcore;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/config/firebase_config.dart';
 import '../../../../core/routing/app_routes.dart';
+import '../../data/auth_session_storage.dart';
 import '../../data/datasources/firebase_user_profile_datasource.dart';
 
 class LoginPage extends StatefulWidget {
@@ -55,9 +55,9 @@ class _LoginPageState extends State<LoginPage> {
       if (user == null) {
         throw StateError('Firebase không trả về tài khoản đã đăng nhập.');
       }
+      await AuthSessionStorage().save(user);
       final roleId = await FirebaseUserProfileDatasource(
         FirebaseFirestore.instance,
-        superAdminEmail: FirebaseConfig.superAdminEmail,
       ).ensureProfile(user);
       if (!mounted) return;
       context.go(AppRoutes.homeForRole(roleId));

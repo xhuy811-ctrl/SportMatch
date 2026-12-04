@@ -4,7 +4,6 @@ import 'package:firebase_core/firebase_core.dart' as fbcore;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/config/firebase_config.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../data/datasources/firebase_user_profile_datasource.dart';
 
@@ -57,7 +56,6 @@ class _SignUpPageState extends State<SignUpPage> {
       }
       final roleId = await FirebaseUserProfileDatasource(
         FirebaseFirestore.instance,
-        superAdminEmail: FirebaseConfig.superAdminEmail,
       ).ensureProfile(user);
       if (!mounted) return;
       context.go(AppRoutes.homeForRole(roleId));
