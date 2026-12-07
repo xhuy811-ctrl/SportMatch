@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sportmatch/features/admins/role_management/domain/entities/permission_entity.dart';
 import 'package:sportmatch/features/admins/role_management/domain/entities/role_entity.dart';
-import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 import '../providers/role_management_controller.dart';
 import 'role_error_banner.dart';
 

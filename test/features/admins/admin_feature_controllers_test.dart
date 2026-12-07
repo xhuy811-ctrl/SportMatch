@@ -5,7 +5,6 @@ import 'package:sportmatch/features/admins/role_management/presentation/provider
 import 'package:sportmatch/features/admins/user_management/domain/repositories/user_management_repository.dart';
 import 'package:sportmatch/features/admins/user_management/domain/usecases/user_management_use_cases.dart';
 import 'package:sportmatch/features/admins/user_management/presentation/providers/user_management_controller.dart';
-import 'package:sportmatch/features/admins/role_management/domain/entities/permission_entity.dart';
 import 'package:sportmatch/features/admins/role_management/domain/entities/role_entity.dart';
 import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 
