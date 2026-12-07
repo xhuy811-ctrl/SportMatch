@@ -29,7 +29,7 @@ class SportMatchBottomNav extends StatelessWidget {
             label: 'Vai trò',
           ),
         ],
-        const [AppRoutes.admin, AppRoutes.adminRoles],
+        const [AppRoutes.users, AppRoutes.roles],
       ),
       'host' => (
         const [
@@ -44,7 +44,7 @@ class SportMatchBottomNav extends StatelessWidget {
             label: 'Đặt sân',
           ),
         ],
-        const [AppRoutes.hostCourts, AppRoutes.hostBookings],
+        const [AppRoutes.courts, AppRoutes.bookings],
       ),
       _ => (
         const [

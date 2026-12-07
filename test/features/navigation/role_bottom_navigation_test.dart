@@ -9,7 +9,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           bottomNavigationBar: SportMatchBottomNav(
-            currentPath: AppRoutes.admin,
+            currentPath: AppRoutes.users,
             roleId: 'admin',
           ),
         ),
@@ -28,7 +28,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           bottomNavigationBar: SportMatchBottomNav(
-            currentPath: AppRoutes.hostCourts,
+            currentPath: AppRoutes.courts,
             roleId: 'host',
           ),
         ),

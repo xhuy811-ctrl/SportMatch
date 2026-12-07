@@ -9,9 +9,12 @@ import 'app.dart';
 import 'core/config/firebase_config.dart';
 import 'core/provider/current_user_role_provider.dart';
 import 'core/provider/theme_provider.dart';
-import 'features/admins/access_management/data/datasources/firebase_admin_datasource.dart';
-import 'features/admins/access_management/data/repositories/firebase_admin_repository.dart';
-import 'features/admins/access_management/domain/repositories/admin_repository.dart';
+import 'features/admins/role_management/data/datasources/firebase_role_management_datasource.dart';
+import 'features/admins/role_management/data/repositories/firebase_role_management_repository.dart';
+import 'features/admins/role_management/domain/repositories/role_management_repository.dart';
+import 'features/admins/user_management/data/datasources/firebase_user_management_datasource.dart';
+import 'features/admins/user_management/data/repositories/firebase_user_management_repository.dart';
+import 'features/admins/user_management/domain/repositories/user_management_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,9 +33,14 @@ Future<void> main() async {
                   auth: FirebaseAuth.instance,
                 ),
         ),
-        Provider<AdminRepository>(
-          create: (_) => FirebaseAdminRepository(
-            FirebaseAdminDatasource(FirebaseFirestore.instance),
+        Provider<UserManagementRepository>(
+          create: (_) => FirebaseUserManagementRepository(
+            FirebaseUserManagementDatasource(FirebaseFirestore.instance),
+          ),
+        ),
+        Provider<RoleManagementRepository>(
+          create: (_) => FirebaseRoleManagementRepository(
+            FirebaseRoleManagementDatasource(FirebaseFirestore.instance),
           ),
         ),
       ],

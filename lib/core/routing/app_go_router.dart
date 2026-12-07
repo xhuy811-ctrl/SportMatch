@@ -10,10 +10,14 @@ import '../config/firebase_config.dart';
 import '../provider/current_user_role_provider.dart';
 import '../../features/auth/data/auth_session_storage.dart';
 import '../../features/auth/data/auth_session_checker.dart';
-import '../../features/admins/access_management/domain/repositories/admin_repository.dart';
-import '../../features/admins/access_management/domain/usecases/admin_management_use_cases.dart';
-import '../../features/admins/access_management/presentation/pages/admin_management_page.dart';
-import '../../features/admins/access_management/presentation/providers/admin_management_controller.dart';
+import '../../features/admins/role_management/domain/repositories/role_management_repository.dart';
+import '../../features/admins/role_management/domain/usecases/role_management_use_cases.dart';
+import '../../features/admins/role_management/presentation/pages/admin_roles_page.dart';
+import '../../features/admins/role_management/presentation/providers/role_management_controller.dart';
+import '../../features/admins/user_management/domain/repositories/user_management_repository.dart';
+import '../../features/admins/user_management/domain/usecases/user_management_use_cases.dart';
+import '../../features/admins/user_management/presentation/pages/admin_users_page.dart';
+import '../../features/admins/user_management/presentation/providers/user_management_controller.dart';
 import '../presentation/bottom_navigation/sportmatch_bottom_nav.dart';
 import '../presentation/widgets/sportmatch_header.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -114,21 +118,19 @@ class AppGoRouter {
         },
         routes: [
           GoRoute(
-            path: AppRoutes.admin,
-            builder: (context, state) =>
-                _buildAdminPage(context, AdminManagementSection.users),
+            path: AppRoutes.users,
+            builder: (context, state) => _buildUsersPage(context),
           ),
           GoRoute(
-            path: AppRoutes.adminRoles,
-            builder: (context, state) =>
-                _buildAdminPage(context, AdminManagementSection.roles),
+            path: AppRoutes.roles,
+            builder: (context, state) => _buildRolesPage(context),
           ),
           GoRoute(
-            path: AppRoutes.hostCourts,
+            path: AppRoutes.courts,
             builder: (context, state) => const CourtManagementPage(),
           ),
           GoRoute(
-            path: AppRoutes.hostBookings,
+            path: AppRoutes.bookings,
             builder: (context, state) => const BookingManagementPage(),
           ),
           GoRoute(
@@ -156,20 +158,31 @@ class AppGoRouter {
     ],
   );
 
-  static Widget _buildAdminPage(
-    BuildContext context,
-    AdminManagementSection section,
-  ) {
+  static Widget _buildUsersPage(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => AdminManagementController(
-        AdminManagementUseCases(context.read<AdminRepository>()),
+      create: (context) => UserManagementController(
+        UserManagementUseCases(context.read<UserManagementRepository>()),
         currentUserId: FirebaseAuth.instance.currentUser?.uid,
         currentUserEmail: FirebaseAuth.instance.currentUser?.email,
         currentUserEmailVerified:
             FirebaseAuth.instance.currentUser?.emailVerified ?? false,
         superAdminEmail: FirebaseConfig.superAdminEmail,
       )..load(),
-      child: AdminManagementPage(section: section),
+      child: const AdminUsersPage(),
+    );
+  }
+
+  static Widget _buildRolesPage(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => RoleManagementController(
+        RoleManagementUseCases(context.read<RoleManagementRepository>()),
+        currentUserId: FirebaseAuth.instance.currentUser?.uid,
+        currentUserEmail: FirebaseAuth.instance.currentUser?.email,
+        currentUserEmailVerified:
+            FirebaseAuth.instance.currentUser?.emailVerified ?? false,
+        superAdminEmail: FirebaseConfig.superAdminEmail,
+      )..load(),
+      child: const AdminRolesPage(),
     );
   }
 }

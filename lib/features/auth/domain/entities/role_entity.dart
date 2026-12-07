@@ -6,7 +6,7 @@ class RoleEntity extends Equatable {
   final String id;
   final String name;
   final String description;
-  final Set<String> permissionIds;
+  final Set<String> permissions;
   final bool isSystem;
   final DateTime? createdAt;
 
@@ -14,19 +14,19 @@ class RoleEntity extends Equatable {
     required this.id,
     required this.name,
     required this.description,
-    required this.permissionIds,
+    required this.permissions,
     this.isSystem = false,
     this.createdAt,
   });
 
   bool hasPermission(String permissionId) =>
-      permissionIds.contains(permissionId);
+      permissions.contains(permissionId);
 
   static const player = RoleEntity(
     id: 'player',
     name: 'Người chơi',
     description: 'Vai trò mặc định dành cho người chơi.',
-    permissionIds: {
+    permissions: {
       PermissionIds.matchesView,
       PermissionIds.matchesCreate,
       PermissionIds.opponentsView,
@@ -43,7 +43,7 @@ class RoleEntity extends Equatable {
     id: 'host',
     name: 'Chủ sân',
     description: 'Quản lý sân và lịch đặt sân.',
-    permissionIds: {
+    permissions: {
       PermissionIds.matchesView,
       PermissionIds.courtsView,
       PermissionIds.courtsCreate,
@@ -61,7 +61,7 @@ class RoleEntity extends Equatable {
     id: 'admin',
     name: 'Quản trị viên',
     description: 'Quản lý toàn bộ chức năng hệ thống.',
-    permissionIds: PermissionEntity.ids,
+    permissions: PermissionEntity.ids,
     isSystem: true,
   );
 
@@ -72,7 +72,7 @@ class RoleEntity extends Equatable {
     id,
     name,
     description,
-    permissionIds,
+    permissions,
     isSystem,
     createdAt,
   ];
