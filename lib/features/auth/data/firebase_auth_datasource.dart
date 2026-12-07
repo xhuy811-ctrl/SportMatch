@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:sportmatch/features/auth/domain/entities/user_entity.dart';
+import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 
 import 'auth_session_storage.dart';
 

@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../auth/domain/entities/permission_entity.dart';
-import '../../../../auth/domain/entities/role_entity.dart';
-import '../../../../auth/domain/entities/user_entity.dart';
+import 'package:sportmatch/features/admins/role_management/domain/entities/permission_entity.dart';
+import 'package:sportmatch/features/admins/role_management/domain/entities/role_entity.dart';
+import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 import '../../domain/usecases/user_management_use_cases.dart';
 
 class UserManagementController extends ChangeNotifier {

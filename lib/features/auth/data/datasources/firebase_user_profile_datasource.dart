@@ -17,7 +17,7 @@ class FirebaseUserProfileDatasource {
       return roleId is String && roleId.isNotEmpty ? roleId : 'player';
     }
 
-    const roleId = 'player';
+    const roleId = '';
     await profile.set(
       UserModel(
         uid: user.uid,

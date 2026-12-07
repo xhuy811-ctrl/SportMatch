@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-
-import '../../../../auth/domain/entities/role_entity.dart';
-import '../../../../auth/domain/entities/user_entity.dart';
+import 'package:sportmatch/features/admins/role_management/domain/entities/role_entity.dart';
+import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 import '../providers/user_management_controller.dart';
 
 class AdminUsersSection extends StatelessWidget {

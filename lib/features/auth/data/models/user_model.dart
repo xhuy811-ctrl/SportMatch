@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../domain/entities/user_entity.dart';
+import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
 
 class UserModel extends UserEntity {
   const UserModel({

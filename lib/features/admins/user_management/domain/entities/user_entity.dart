@@ -17,12 +17,12 @@ class UserEntity extends Equatable {
     this.displayName,
     this.photoUrl,
     this.phoneNumber,
-    this.roleId = 'player',
+    this.roleId = '',
     this.isActive = true,
     this.emailVerified = false,
     this.createdAt,
   });
-
+ 
   @override
   List<Object?> get props => [
     uid,
