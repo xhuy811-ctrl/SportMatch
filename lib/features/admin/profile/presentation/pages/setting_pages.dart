@@ -114,7 +114,7 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   Widget _buildMenuBody() {
-    final photoUrl = _currentUserProfile?.photoURL;
+    final photoUrl = _currentUserProfile?.photoUrl;
     final displayName = _currentUserProfile?.displayName ?? "";
 
     final themeProvider = context.watch<ThemeProvider>();

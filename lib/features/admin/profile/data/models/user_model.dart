@@ -7,20 +7,35 @@ class UserModel extends User {
     required super.uid,
     required super.displayName,
     required super.email,
-    required super.photoURL,
+    required super.emailVerified,
+    required super.isActive,
     required super.phoneNumber,
+    required super.photoUrl,
+    required super.roleId,
     required super.createdAt,
+    required super.updatedAt,
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? const {};
+    return UserModel.fromMap(data, documentId: doc.id);
+  }
+
+  factory UserModel.fromMap(
+    Map<String, dynamic> data, {
+    required String documentId,
+  }) {
     return UserModel(
-      uid: data['uid'] ?? doc.id,
-      displayName: data['displayName'] ?? '',
-      email: data['email'] ?? '',
-      photoURL: data['photoURL'] ?? '',
-      phoneNumber: data['phoneNumber'] ?? '',
-      createdAt: data['createdAt'] ?? Timestamp.now(),
+      uid: data['uid'] as String? ?? documentId,
+      displayName: data['displayName'] as String?,
+      email: data['email'] as String? ?? '',
+      emailVerified: data['emailVerified'] as bool? ?? false,
+      isActive: data['isActive'] as bool? ?? true,
+      phoneNumber: data['phoneNumber'] as String?,
+      photoUrl: data['photoUrl'] as String?,
+      roleId: data['roleId'] as String?,
+      createdAt: data['createdAt'] as Timestamp?,
+      updatedAt: data['updatedAt'] as Timestamp?,
     );
   }
 
@@ -28,16 +43,25 @@ class UserModel extends User {
     'uid': uid,
     'displayName': displayName,
     'email': email,
-    'photoURL': photoURL,
+    'emailVerified': emailVerified,
+    'isActive': isActive,
     'phoneNumber': phoneNumber,
+    'photoUrl': photoUrl,
+    'roleId': roleId,
     'createdAt': createdAt,
+    'updatedAt': updatedAt,
   };
+
   factory UserModel.fromEntity(User e) => UserModel(
     uid: e.uid,
     displayName: e.displayName,
     email: e.email,
-    photoURL: e.photoURL,
+    emailVerified: e.emailVerified,
+    isActive: e.isActive,
     phoneNumber: e.phoneNumber,
+    photoUrl: e.photoUrl,
+    roleId: e.roleId,
     createdAt: e.createdAt,
+    updatedAt: e.updatedAt,
   );
 }

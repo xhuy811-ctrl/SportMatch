@@ -69,16 +69,22 @@ class _SignUpPageState extends State<SignUpPage> {
         final uid = userCredential.user!.uid;
         final email = userCredential.user!.email!;
         // Lấy photoURL (thường là null khi đăng ký email/pass)
-        final photoUrl = userCredential.user!.photoURL;
+        final firebaseUser = userCredential.user!;
+        final photoUrl = firebaseUser.photoURL;
+        final now = Timestamp.now();
 
         // Tạo đối tượng User entity
         final User initialProfile = User(
           uid: uid,
           email: email,
           displayName: email, // Mặc định là rỗng
-          photoURL: photoUrl ?? '', // Mặc định là rỗng
+          emailVerified: firebaseUser.emailVerified,
+          isActive: true,
           phoneNumber: '', // Mặc định là rỗng
-          createdAt: Timestamp.now(), // Thời điểm tạo
+          photoUrl: photoUrl,
+          roleId: 'player',
+          createdAt: now,
+          updatedAt: now,
         );
 
         // Gọi Usecase để lưu vào Firestore

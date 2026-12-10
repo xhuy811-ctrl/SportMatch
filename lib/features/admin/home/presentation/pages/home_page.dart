@@ -1,161 +1,113 @@
-import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:sportmatch/features/admin/home/data/data/restaurant_remote_datasource.dart';
-import 'package:sportmatch/features/admin/home/data/repositories/restaurant_repository_impl.dart';
-import 'package:sportmatch/features/admin/home/domain/entities/restaurant.dart';
-import 'package:sportmatch/features/admin/home/domain/usecase/get_all_restaurant.dart';
-// Giả định: Bạn cần import UseCase tìm kiếm
-import 'package:sportmatch/features/admin/home/domain/usecase/search_restaurant.dart';
-import 'package:sportmatch/features/admin/home/domain/usecase/update_restaurant.dart';
-import 'package:sportmatch/features/admin/home/presentation/widgets/home/customer_appBar_homepages.dart';
-import 'package:sportmatch/features/admin/home/presentation/pages/detail_restaurant.dart';
-import 'package:sportmatch/features/admin/home/presentation/widgets/home/empty_result.dart';
-import 'package:sportmatch/features/admin/home/presentation/widgets/home/restaurant_gridview.dart';
-import 'package:sportmatch/features/admin/home/presentation/widgets/home/restaurant_not_found.dart';
-import 'package:sportmatch/features/admin/home/presentation/widgets/home/srearch_result_list.dart';
+import 'package:sportmatch/core/data/firebase_remote_datasource.dart';
+import 'package:sportmatch/features/admin/profile/data/models/user_model.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({
-    super.key,
-  });
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  // --- Use Cases ---
-  late final _remote = RestaurantsRemoteDataSourceImpl();
-  late final _repo = RestaurantRepositoryImpl(_remote);
+  late final FirebaseRemoteDS<UserModel> _userDataSource =
+      FirebaseRemoteDS<UserModel>(
+        collectionName: 'users',
+        fromFirestore: UserModel.fromFirestore,
+        toFirestore: (user) => user.toJson(),
+      );
+  bool _isLoading = false;
+  String? _roleResult;
 
-  late final _getAllRestaurants = GetAllRestaurants(_repo);
-  late final _updateRestaurant = UpdateRestaurant(_repo);
-  late final _searchRestaurant = SearchRestaurant(_repo);
-
-  // --- Biến trạng thái ---
-  bool isLoading = true;
-  List<Restaurant> listRestaurants = [];
-
-  // --- Biến trạng thái cho tìm kiếm ---
-  final _searchController = TextEditingController();
-  bool _isSearching = false;
-  List<Restaurant> _searchResults = [];
-
-  @override
-  void initState() { // Khởi tạo trạng thái
-    super.initState();
-    _loadRestaurants();// load dữ liệu nhà hàng
-    _searchController.addListener(_onSearchChanged);
-  }
-
-  @override
-  void dispose() {
-    _searchController.removeListener(_onSearchChanged);
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  // --- Các hàm logic ---
-  Future<void> _loadRestaurants() async {
-    if (!mounted) return;
-    setState(() => isLoading = true);// Bắt đầu tải dữ liệu vẽ lại trang gọi đến build nó gọi _buildBody kiểm
-    // tra isLoading để hiện CircularProgressIndicator dòng 132
-
-    try {
-      final restaurants = await _getAllRestaurants();
-      if (mounted) {
-        setState(() {
-          listRestaurants = restaurants;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Lỗi tải dữ liệu: $e')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => isLoading = false);
-      }
-    }
-  }
-
-  void openDetailRestaurant(Restaurant restaurant) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DetailRestaurantPage(
-          restaurant: restaurant,
-          updateRestaurant: _updateRestaurant,
-        ),
-      ),
-    );
-  }
-
-  void _onSearchChanged() {
-    _performSearch(_searchController.text);
-  }
-
-  Future<void> _performSearch(String query) async {
-    if (query.isEmpty) {
-      if (mounted) setState(() => _searchResults = []);
+  Future<void> _loadRoleAndPermissions() async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) {
+      setState(() => _roleResult = 'Vui lòng đăng nhập để kiểm tra quyền.');
       return;
     }
-    final results = await _searchRestaurant(query);
-    if (mounted) {
-      setState(() => _searchResults = results);
-    }
-  }
 
-  void _startSearch() => setState(() => _isSearching = true);
-
-  void _stopSearch() {
     setState(() {
-      _isSearching = false;
-      _searchController.clear();
-      _searchResults = [];
+      _isLoading = true;
+      _roleResult = null;
     });
+
+    try {
+      final result = await _userDataSource.getRoleAndPermissionsById(userId);
+      if (!mounted) return;
+
+      setState(() {
+        _roleResult =
+            'Role: ${result.role ?? "Chưa được gán"}\n'
+            'Permissions: ${result.permissions.isEmpty ? "Không có" : result.permissions.join(", ")}';
+      });
+    } on FirebaseException catch (error) {
+      if (!mounted) return;
+      setState(() => _roleResult = 'Lỗi Firebase: ${error.message}');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
-        isSearching: _isSearching,
-        searchController: _searchController,
-        onStartSearch: _startSearch,
-        onStopSearch: _stopSearch,
-        onReload: _loadRestaurants,
-        isLoading: isLoading,
-      ), 
-      body: _buildBody()
+      //appBar: CustomAppBar(
+      //  isSearching: _isSearching,
+      //  searchController: _searchController,
+      //  onStartSearch: _startSearch,
+      //  onStopSearch: _stopSearch,
+      //  onReload: _loadRestaurants,
+      //  isLoading: isLoading,
+      //),
+      body: _buildBody(),
     );
   }
 
   Widget _buildBody() {
-    if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    //if (isLoading) {
+    //  return const Center(child: CircularProgressIndicator());
+    //}
 
-    final currentList = _isSearching ? _searchResults : listRestaurants;
+    //final currentList = _isSearching ? _searchResults : listRestaurants;
 
-    if (currentList.isEmpty) {
-      return _isSearching ? NoResult() : EmptyResult();
-    }
+    //if (currentList.isEmpty) {
+    //  return _isSearching ? NoResult() : EmptyResult();
+    //}
 
-    if (_isSearching) {
-      return SrearchResultList(
-        currentList: currentList, 
-        loadRestaurants: _loadRestaurants, 
-        openDetailRestaurant: openDetailRestaurant,
-        );
-    } else {
-      return RestaurantGridview(
-        currentList: currentList, 
-        loadRestaurants: _loadRestaurants, 
-        openDetailRestaurant: openDetailRestaurant,
-      );
-    }
+    //if (_isSearching) {
+    //  return SrearchResultList(
+    //    currentList: currentList,
+    //    loadRestaurants: _loadRestaurants,
+    //    openDetailRestaurant: openDetailRestaurant,
+    //    );
+    //} else {
+    //  return RestaurantGridview(
+    //    currentList: currentList,
+    //    loadRestaurants: _loadRestaurants,
+    //    openDetailRestaurant: openDetailRestaurant,
+    //  );
+    //}
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ElevatedButton(
+            onPressed: _isLoading ? null : _loadRoleAndPermissions,
+            child: const Text('Kiểm tra role và quyền'),
+          ),
+          if (_isLoading) ...[
+            const SizedBox(height: 12),
+            const CircularProgressIndicator(),
+          ],
+          if (_roleResult != null) ...[
+            const SizedBox(height: 12),
+            Text(_roleResult!, textAlign: TextAlign.center),
+          ],
+        ],
+      ),
+    );
   }
 }

@@ -51,7 +51,7 @@ class _CommentFormPageState extends State<CommentFormPage> {
       id: '', // Backend sẽ tạo ID
       restaurantId: widget.restaurantId,
       uid: widget.user!.uid,
-      userImage: widget.user!.photoURL!,
+      userImage: widget.user!.photoUrl!,
       userName: widget.user!.displayName!,
       imageUrl: imageUrl, // từ controller
       content: content, // từ controller

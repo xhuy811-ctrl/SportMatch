@@ -13,6 +13,7 @@
 - `lib/core/` contains Firebase data access, routing, theme state, shared theme definitions, and shared widgets.
 - `lib/features/auth/` contains login and signup UI and authentication domain/data code.
 - `lib/features/admin/` contains the current restaurant, saved restaurant, history, comment, and profile feature implementations. Each feature is generally divided into `data/`, `domain/`, and `presentation/` layers.
+- The admin profile `User` entity and `UserModel` map Firestore `users` fields including `uid`, `displayName`, `email`, `emailVerified`, `isActive`, `phoneNumber`, `photoUrl`, `roleId`, `createdAt`, and `updatedAt`.
 - `test/` contains Flutter tests. The root `sportmatch` directory is excluded from analysis; do not treat it as the active application.
 
 ## Imports and architecture

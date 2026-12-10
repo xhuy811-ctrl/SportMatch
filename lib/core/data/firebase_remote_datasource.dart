@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_print
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:sportmatch/features/admin/profile/data/models/user_model.dart';
 
 /// A generic Firestore DataSource for basic CRUD operations.
 /// T = Model type that represents the Firestore document.
@@ -96,5 +97,46 @@ class FirebaseRemoteDS<T> {
     // 3. Trả về đúng kiểu List<T>
     return list;
   }
-  
+
+  Future<({String? role, List<String> permissions})> getRoleAndPermissionsById(
+    String userId,
+  ) async {
+    const emptyResult = (role: null, permissions: <String>[]);
+    try {
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .get();
+      final userData = userDoc.data();
+      if (!userDoc.exists || userData == null) {
+        return emptyResult;
+      }
+
+      final user = UserModel.fromMap(userData, documentId: userDoc.id);
+      final roleId = user.roleId;
+      if (roleId == null || roleId.isEmpty) {
+        return emptyResult;
+      }
+
+      final roleDoc = await FirebaseFirestore.instance
+          .collection('roles')
+          .doc(roleId)
+          .get();
+      final roleData = roleDoc.data();
+      if (!roleDoc.exists || roleData == null) {
+        return emptyResult;
+      }
+
+      final rawPermissions =
+          roleData['permissionIds'] ?? roleData['permissions'];
+      final permissions = rawPermissions is List
+          ? rawPermissions.whereType<String>().toList()
+          : <String>[];
+
+      return (role: roleData['name']?.toString(), permissions: permissions);
+    } on FirebaseException catch (error) {
+      print('Không thể tải user hoặc role cho "$userId": $error');
+      rethrow;
+    }
+  }
 }

@@ -1,6 +1,7 @@
 // (GIỮ NGUYÊN) Imports từ code gốc của bạn
 // ignore_for_file: curly_braces_in_flow_control_structures
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:sportmatch/features/admin/profile/data/data/user_remote_datasource.dart';
 import 'package:sportmatch/features/admin/profile/data/repositories/user_repository_impl.dart';
@@ -74,7 +75,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _currentUserProfile = profile; // Cập nhật state
         _displayNameController.text = profile.displayName ?? '';
         _phoneNumberController.text = profile.phoneNumber ?? '';
-        _avatarUrlController.text = profile.photoURL ?? '';
+        _avatarUrlController.text = profile.photoUrl ?? '';
         _isLoading = false;
       });
     } catch (e) {
@@ -89,7 +90,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // (THÊM) Hàm hiển thị Dialog chỉnh sửa Avatar
   void _showEditAvatarDialog() {
-    _avatarUrlController.text = _currentUserProfile?.photoURL ?? '';
+    _avatarUrlController.text = _currentUserProfile?.photoUrl ?? '';
 
     showDialog(
       context: context,
@@ -147,11 +148,15 @@ class _ProfilePageState extends State<ProfilePage> {
       final updatedProfile = User(
         uid: _currentUserProfile!.uid,
         email: _currentUserProfile!.email, // <-- Giữ lại email cũ
+        emailVerified: _currentUserProfile!.emailVerified,
+        isActive: _currentUserProfile!.isActive,
+        roleId: _currentUserProfile!.roleId,
         createdAt: _currentUserProfile!.createdAt, // <-- Giữ lại ngày tạo cũ
+        updatedAt: Timestamp.now(),
         // --- Chỉ cập nhật các giá trị mới ---
         displayName: newDisplayName,
         phoneNumber: newPhoneNumber,
-        photoURL: newPhotoURL.isEmpty ? null : newPhotoURL,
+        photoUrl: newPhotoURL.isEmpty ? null : newPhotoURL,
       );
       // --- (KẾT THÚC SỬA LỖI) ---
 
@@ -199,7 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
-    final photoUrl = _currentUserProfile?.photoURL;
+    final photoUrl = _currentUserProfile?.photoUrl;
     final theme = Theme.of(context);
 
     return Scaffold(
