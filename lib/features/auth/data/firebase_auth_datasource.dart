@@ -1,7 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:sportmatch/features/admins/user_management/domain/entities/user_entity.dart';
-
-import 'auth_session_storage.dart';
+import 'package:sportmatch/features/auth/domain/entities/user_entity.dart';
 
 class FirebaseAuthDatasource {
   final FirebaseAuth _firebaseAuth;
@@ -26,24 +24,10 @@ class FirebaseAuthDatasource {
     return _userFromFirebase(cred.user);
   }
 
-  Future<void> signOut() async {
-    try {
-      await AuthSessionStorage().clearAll();
-    } finally {
-      await _firebaseAuth.signOut();
-    }
-  }
+  Future<void> signOut() async => _firebaseAuth.signOut();
 
   UserEntity? _userFromFirebase(User? user) {
     if (user == null) return null;
-    return UserEntity(
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoUrl: user.photoURL,
-      phoneNumber: user.phoneNumber,
-      emailVerified: user.emailVerified,
-      createdAt: user.metadata.creationTime,
-    );
+    return UserEntity(uid: user.uid, email: user.email);
   }
 }
