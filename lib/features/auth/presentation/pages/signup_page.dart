@@ -2,11 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb; // Thêm 'as fb'
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart'; // Thêm GoRouter để điều hướng
-import 'package:sportmatch/core/routing/app_routes.dart'; // Thêm AppRoutesS
-import 'package:sportmatch/features/profile/domain/usecase/create_user_profile.dart';
-import 'package:sportmatch/features/profile/data/data/user_remote_datasource.dart';
-import 'package:sportmatch/features/profile/data/repositories/user_repository_impl.dart';
-import 'package:sportmatch/features/profile/domain/entities/user.dart';
+import 'package:sportmatch/core/routing/app_routes.dart';
+import 'package:sportmatch/features/admin/profile/data/data/user_remote_datasource.dart';
+import 'package:sportmatch/features/admin/profile/data/repositories/user_repository_impl.dart';
+import 'package:sportmatch/features/admin/profile/domain/entities/user.dart';
+import 'package:sportmatch/features/admin/profile/domain/usecase/create_user_profile.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});

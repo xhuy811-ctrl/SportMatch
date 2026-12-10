@@ -5,13 +5,13 @@ import 'package:sportmatch/core/presentation/widget/customer_bottom_nav.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportmatch/core/routing/go_router_refresh_change.dart';
+import 'package:sportmatch/features/admin/history/presentation/page/history_page.dart';
+import 'package:sportmatch/features/admin/home/presentation/pages/home_page.dart';
+import 'package:sportmatch/features/admin/profile/presentation/pages/profile_page.dart';
+import 'package:sportmatch/features/admin/profile/presentation/pages/setting_pages.dart';
+import 'package:sportmatch/features/admin/restaurantsave/presentation/pages/restaurant_save_list.dart';
 import 'package:sportmatch/features/auth/presentation/pages/login_page.dart';
 import 'package:sportmatch/features/auth/presentation/pages/signup_page.dart';
-import 'package:sportmatch/features/history/presentation/page/history_page.dart';
-import 'package:sportmatch/features/home/presentation/pages/home_page.dart';
-import 'package:sportmatch/features/profile/presentation/pages/profile_page.dart';
-import 'package:sportmatch/features/profile/presentation/pages/setting_pages.dart';
-import 'package:sportmatch/features/restaurantsave/presentation/pages/restaurant_save_list.dart';
 
 class AppGoRouter {
   static final GoRouter router = GoRouter(
