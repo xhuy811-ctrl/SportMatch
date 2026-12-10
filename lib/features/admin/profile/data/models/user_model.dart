@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:sportmatch/core/enum/app_enum.dart';
 import 'package:sportmatch/features/admin/profile/domain/entities/user.dart';
 
 // UserModel kế thừa User, thêm các phương thức chuyển đổi dữ liệu
@@ -11,7 +12,7 @@ class UserModel extends User {
     required super.isActive,
     required super.phoneNumber,
     required super.photoUrl,
-    required super.roleId,
+    required super.roles,
     required super.createdAt,
     required super.updatedAt,
   });
@@ -33,7 +34,10 @@ class UserModel extends User {
       isActive: data['isActive'] as bool? ?? true,
       phoneNumber: data['phoneNumber'] as String?,
       photoUrl: data['photoUrl'] as String?,
-      roleId: data['roleId'] as String?,
+      roles: (data['roles'] as List<dynamic>? ?? const [])
+          .map(AppRole.tryParse)
+          .whereType<AppRole>()
+          .toList(growable: false),
       createdAt: data['createdAt'] as Timestamp?,
       updatedAt: data['updatedAt'] as Timestamp?,
     );
@@ -47,7 +51,7 @@ class UserModel extends User {
     'isActive': isActive,
     'phoneNumber': phoneNumber,
     'photoUrl': photoUrl,
-    'roleId': roleId,
+    'roles': roles.map((role) => role.name).toList(growable: false),
     'createdAt': createdAt,
     'updatedAt': updatedAt,
   };
@@ -60,7 +64,7 @@ class UserModel extends User {
     isActive: e.isActive,
     phoneNumber: e.phoneNumber,
     photoUrl: e.photoUrl,
-    roleId: e.roleId,
+    roles: e.roles,
     createdAt: e.createdAt,
     updatedAt: e.updatedAt,
   );

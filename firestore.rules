@@ -16,25 +16,44 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(uid);
     }
 
-    function roleDocumentPath(roleId) {
-      return /databases/$(database)/documents/roles/$(roleId);
+    function roleDocumentPath(roleName) {
+      return /databases/$(database)/documents/roles/$(roleName);
+    }
+
+    function validRoles(roles) {
+      return roles is list
+        && roles.size() > 0
+        && roles.hasOnly(['admin', 'player', 'host']);
+    }
+
+    function hasAssignedRolePermission(roles, permissionId) {
+      return (
+          'admin' in roles
+          && hasRolePermission('admin', permissionId)
+        ) || (
+          'player' in roles
+          && hasRolePermission('player', permissionId)
+        ) || (
+          'host' in roles
+          && hasRolePermission('host', permissionId)
+        );
     }
 
     function hasPermission(permissionId) {
       return isSuperAdmin() || (
         signedIn()
         && exists(userDocumentPath(request.auth.uid))
-        && get(userDocumentPath(request.auth.uid)).data.roleId is string
+        && validRoles(get(userDocumentPath(request.auth.uid)).data.roles)
         && get(userDocumentPath(request.auth.uid)).data.isActive == true
-        && hasRolePermission(
-          get(userDocumentPath(request.auth.uid)).data.roleId,
+        && hasAssignedRolePermission(
+          get(userDocumentPath(request.auth.uid)).data.roles,
           permissionId
         )
       );
     }
 
-    function hasRolePermission(roleId, permissionId) {
-      let rolePath = roleDocumentPath(roleId);
+    function hasRolePermission(roleName, permissionId) {
+      let rolePath = roleDocumentPath(roleName);
       return exists(rolePath)
         && (
           (
@@ -170,17 +189,19 @@ service cloud.firestore {
       allow list: if hasPermission('users.view');
 
       allow create: if (
-          signedIn()
-          && request.auth.uid == userId
-          && request.resource.data.roleId == 'player'
-        ) || (
-          isSuperAdmin()
-          && request.auth.uid == userId
-          && request.resource.data.roleId == 'admin'
-        ) || (
-          hasPermission('users.create')
-          && request.resource.data.roleId is string
-          && exists(roleDocumentPath(request.resource.data.roleId))
+        (
+          (
+            signedIn()
+            && request.auth.uid == userId
+            && request.resource.data.roles == ['player']
+          ) || (
+            isSuperAdmin()
+            && request.auth.uid == userId
+            && request.resource.data.roles == ['admin']
+          ) || (
+            hasPermission('users.create')
+            && validRoles(request.resource.data.roles)
+          )
         )
         && request.resource.data.uid == userId
         && request.resource.data.isActive == true
@@ -190,7 +211,7 @@ service cloud.firestore {
           'displayName',
           'photoUrl',
           'phoneNumber',
-          'roleId',
+          'roles',
           'isActive',
           'emailVerified',
           'createdAt',
@@ -201,18 +222,17 @@ service cloud.firestore {
           hasPermission('users.update')
           && request.auth.uid != userId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'roleId',
+            'roles',
             'isActive',
             'updatedAt'
           ])
-          && request.resource.data.roleId is string
-          && exists(roleDocumentPath(request.resource.data.roleId))
+          && validRoles(request.resource.data.roles)
         ) || (
           isSuperAdmin()
           && request.auth.uid == userId
-          && request.resource.data.roleId == 'admin'
+          && request.resource.data.roles == ['admin']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'roleId',
+            'roles',
             'updatedAt'
           ])
         ) || (
@@ -229,12 +249,13 @@ service cloud.firestore {
         allow delete: if hasPermission('users.delete');
     }
 
-    match /roles/{roleId} {
+    match /roles/{roleName} {
       allow get: if signedIn()
         && (
           (
             exists(userDocumentPath(request.auth.uid))
-            && get(userDocumentPath(request.auth.uid)).data.roleId == roleId
+            && get(userDocumentPath(request.auth.uid)).data.roles is list
+            && roleName in get(userDocumentPath(request.auth.uid)).data.roles
           )
           || hasPermission('roles.view')
         );
@@ -243,7 +264,7 @@ service cloud.firestore {
       allow create: if hasPermission('roles.create')
         && request.resource.data.name is string
         && request.resource.data.description is string
-        && request.resource.data.isSystem == (roleId in ['admin', 'host', 'player'])
+        && request.resource.data.isSystem == (roleName in ['admin', 'host', 'player'])
         && validPermissionIds(request.resource.data.permissions)
         && request.resource.data.keys().hasOnly([
           'name',

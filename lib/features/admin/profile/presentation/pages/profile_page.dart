@@ -150,7 +150,7 @@ class _ProfilePageState extends State<ProfilePage> {
         email: _currentUserProfile!.email, // <-- Giữ lại email cũ
         emailVerified: _currentUserProfile!.emailVerified,
         isActive: _currentUserProfile!.isActive,
-        roleId: _currentUserProfile!.roleId,
+        roles: _currentUserProfile!.roles,
         createdAt: _currentUserProfile!.createdAt, // <-- Giữ lại ngày tạo cũ
         updatedAt: Timestamp.now(),
         // --- Chỉ cập nhật các giá trị mới ---

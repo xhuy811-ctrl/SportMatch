@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart'; // Thêm GoRouter để điều hư�
 import 'package:sportmatch/core/routing/app_routes.dart';
 import 'package:sportmatch/features/admin/profile/data/data/user_remote_datasource.dart';
 import 'package:sportmatch/features/admin/profile/data/repositories/user_repository_impl.dart';
+import 'package:sportmatch/features/admin/profile/domain/entities/app_role.dart';
 import 'package:sportmatch/features/admin/profile/domain/entities/user.dart';
 import 'package:sportmatch/features/admin/profile/domain/usecase/create_user_profile.dart';
 
@@ -82,7 +83,7 @@ class _SignUpPageState extends State<SignUpPage> {
           isActive: true,
           phoneNumber: '', // Mặc định là rỗng
           photoUrl: photoUrl,
-          roleId: 'player',
+          roles: const [AppRole.player],
           createdAt: now,
           updatedAt: now,
         );

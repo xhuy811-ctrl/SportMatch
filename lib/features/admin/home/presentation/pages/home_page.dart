@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sportmatch/core/data/firebase_remote_datasource.dart';
@@ -21,7 +20,7 @@ class _HomePageState extends State<HomePage> {
   bool _isLoading = false;
   String? _roleResult;
 
-  Future<void> _loadRoleAndPermissions() async {
+  Future<void> _loadRoles() async {
     final userId = FirebaseAuth.instance.currentUser?.uid;
     if (userId == null) {
       setState(() => _roleResult = 'Vui lòng đăng nhập để kiểm tra quyền.');
@@ -34,13 +33,13 @@ class _HomePageState extends State<HomePage> {
     });
 
     try {
-      final result = await _userDataSource.getRoleAndPermissionsById(userId);
+      final roles = await _userDataSource.getRolesByUserId(userId);
       if (!mounted) return;
 
+      final roleNames = roles.map((role) => role.name).join(', ');
       setState(() {
         _roleResult =
-            'Role: ${result.role ?? "Chưa được gán"}\n'
-            'Permissions: ${result.permissions.isEmpty ? "Không có" : result.permissions.join(", ")}';
+            'Roles: ${roleNames.isEmpty ? "Chưa được gán" : roleNames}';
       });
     } on FirebaseException catch (error) {
       if (!mounted) return;
@@ -95,8 +94,8 @@ class _HomePageState extends State<HomePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ElevatedButton(
-            onPressed: _isLoading ? null : _loadRoleAndPermissions,
-            child: const Text('Kiểm tra role và quyền'),
+            onPressed: _isLoading ? null : _loadRoles,
+            child: const Text('Kiểm tra role'),
           ),
           if (_isLoading) ...[
             const SizedBox(height: 12),

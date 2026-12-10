@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_print
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:sportmatch/core/enum/app_enum.dart';
 import 'package:sportmatch/features/admin/profile/data/models/user_model.dart';
 
 /// A generic Firestore DataSource for basic CRUD operations.
@@ -98,10 +99,7 @@ class FirebaseRemoteDS<T> {
     return list;
   }
 
-  Future<({String? role, List<String> permissions})> getRoleAndPermissionsById(
-    String userId,
-  ) async {
-    const emptyResult = (role: null, permissions: <String>[]);
+  Future<List<AppRole>> getRolesByUserId(String userId) async {
     try {
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
@@ -109,33 +107,13 @@ class FirebaseRemoteDS<T> {
           .get();
       final userData = userDoc.data();
       if (!userDoc.exists || userData == null) {
-        return emptyResult;
+        return const [];
       }
 
       final user = UserModel.fromMap(userData, documentId: userDoc.id);
-      final roleId = user.roleId;
-      if (roleId == null || roleId.isEmpty) {
-        return emptyResult;
-      }
-
-      final roleDoc = await FirebaseFirestore.instance
-          .collection('roles')
-          .doc(roleId)
-          .get();
-      final roleData = roleDoc.data();
-      if (!roleDoc.exists || roleData == null) {
-        return emptyResult;
-      }
-
-      final rawPermissions =
-          roleData['permissionIds'] ?? roleData['permissions'];
-      final permissions = rawPermissions is List
-          ? rawPermissions.whereType<String>().toList()
-          : <String>[];
-
-      return (role: roleData['name']?.toString(), permissions: permissions);
+      return user.roles;
     } on FirebaseException catch (error) {
-      print('Không thể tải user hoặc role cho "$userId": $error');
+      print('Không thể tải role của user "$userId": $error');
       rethrow;
     }
   }
