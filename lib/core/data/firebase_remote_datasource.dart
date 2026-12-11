@@ -124,7 +124,7 @@ class FirebaseRemoteDS<T> {
 
   Future<List<T>> getAllById(String field, String id) async {
     await _ensureAuthenticated();
-    final snapshot = await _collection.where(field, isEqualTo: id).get();
+    final snapshot = await _collection.where(field, isEqualTo: id).get();   
     final list = snapshot.docs.map((doc) => fromFirestore(doc)).toList();
 
     // 3. Trả về đúng kiểu List<T>

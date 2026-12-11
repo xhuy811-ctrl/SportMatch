@@ -12,6 +12,8 @@ import 'package:sportmatch/features/admin/profile/presentation/pages/setting_pag
 import 'package:sportmatch/features/admin/restaurantsave/presentation/pages/restaurant_save_list.dart';
 import 'package:sportmatch/features/auth/presentation/pages/login_page.dart';
 import 'package:sportmatch/features/auth/presentation/pages/signup_page.dart';
+import 'package:sportmatch/features/admin/courts/presentation/page/courts_page.dart';
+import 'package:sportmatch/features/admin/ranking/presentation/page/ranking_page.dart';
 
 class AppGoRouter {
   static final GoRouter router = GoRouter(
@@ -42,13 +44,14 @@ class AppGoRouter {
           int currentIndex = 0;
           if (location == AppRoutes.home) {
             currentIndex = 0;
-          } else if (location == AppRoutes.saved) {
+          } else if (location.startsWith(AppRoutes.matchMaking)) {
             currentIndex = 1;
-          } else if (location == AppRoutes.history) {
+          } else if (location.startsWith(AppRoutes.myMatch)) {
             currentIndex = 2;
-          } else if (location.startsWith(AppRoutes.setting)) {
-            // Dùng startsWith vì route profile bây giờ có /:uid
+          } else if (location.startsWith(AppRoutes.courts)) {
             currentIndex = 3;
+          } else if (location.startsWith(AppRoutes.ranking)) {
+            currentIndex = 4;
           }
 
           return Scaffold(
@@ -81,18 +84,25 @@ class AppGoRouter {
               return HistoryPage(uid: uid);
             }
           ),
+          //GoRoute(
+          //  path: '${AppRoutes.profile}/:uid',
+          //  builder: (context, state) {
+          //    final uid = state.pathParameters['uid']!;
+          //    return ProfilePage(uid: uid);
+          //  },
+          //),
           GoRoute(
-            path: '${AppRoutes.profile}/:uid',
+            path: '${AppRoutes.courts}/:uid',
             builder: (context, state) {
               final uid = state.pathParameters['uid']!;
-              return ProfilePage(uid: uid);
+              return CourtsPage(uid: uid);
             },
           ),
           GoRoute(
-            path: '${AppRoutes.setting}/:uid',
+            path: '${AppRoutes.ranking}/:uid',
             builder: (context, state) {
               final uid = state.pathParameters['uid']!;
-              return SettingPage(uid: uid);
+              return RankingPage(uid: uid);
             },
           ),
         ],

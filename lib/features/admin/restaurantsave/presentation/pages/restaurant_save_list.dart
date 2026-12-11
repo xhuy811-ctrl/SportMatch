@@ -95,7 +95,7 @@ class _RestaurantSaveListPageState extends State<RestaurantSaveListPage> {
     final primaryColor = theme.primaryColor;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Đã Lưu'),
+        title: const Text('Tìm đối thủ'),
         centerTitle: true,
         elevation: 0,
         backgroundColor: primaryColor,

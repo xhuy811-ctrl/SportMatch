@@ -61,7 +61,7 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lịch sử đặt bàn'),
+        title: const Text('Trận đấu của tôi'),
         centerTitle: true,
         elevation: 0,
         backgroundColor: Theme.of(context).primaryColor,

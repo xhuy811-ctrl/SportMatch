@@ -1,0 +1,16 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		
+		{
+			"name": "SportMatch (Web, port 3000)",
+			"request": "launch",
+			"type": "dart",
+			"flutterMode": "debug",
+			"deviceId": "chrome",
+			"args": [
+				"--web-port=3000"
+			]
+		}
+	]
+}
