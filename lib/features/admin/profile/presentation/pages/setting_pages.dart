@@ -8,6 +8,7 @@ import 'package:sportmatch/features/admin/profile/domain/usecase/get_user_profil
 import 'package:sportmatch/features/admin/profile/domain/entities/user.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
+import 'package:sportmatch/features/auth/data/auth_session_storage.dart';
 
 // (MỚI) Imports cho Provider
 import 'package:provider/provider.dart';
@@ -33,6 +34,14 @@ class _SettingPageState extends State<SettingPage> {
 
   // Firebase Services
   final _auth = fb.FirebaseAuth.instance;
+
+  Future<void> _signOut() async {
+    try {
+      await _auth.signOut();
+    } finally {
+      await AuthSessionStorage().clear();
+    }
+  }
 
   @override
   void initState() {
@@ -251,7 +260,7 @@ class _SettingPageState extends State<SettingPage> {
                 'Đăng xuất',
                 Colors.red.shade700, // Đổi màu cho nút Đăng xuất
                 hasDivider: false,
-                onTap: () => _auth.signOut(),
+                onTap: _signOut,
               ),
             ],
           ),

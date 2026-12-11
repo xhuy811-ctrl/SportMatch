@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
+import 'package:sportmatch/features/auth/data/auth_session_storage.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -28,12 +29,15 @@ class _LoginPageState extends State<LoginPage> {
 
     try {
       // SỬ DỤNG TIỀN TỐ fb. cho FirebaseAuth
-      // ignore: unused_local_variable
       final fb.UserCredential userCredential = await fb.FirebaseAuth.instance
           .signInWithEmailAndPassword(
             email: emailCtrl.text.trim(),
             password: passCtrl.text,
           );
+      final user = userCredential.user;
+      if (user != null) {
+        await AuthSessionStorage().saveUser(user);
+      }
       // Đăng nhập thành công.
       if (mounted) {
         // Điều hướng đến trang chính
@@ -41,21 +45,27 @@ class _LoginPageState extends State<LoginPage> {
       }
     } on fb.FirebaseAuthException catch (e) {
       // SỬ DỤNG TIỀN TỐ fb.
-      if (e.code == 'user-not-found') {
-        setState(() => error = 'Không tìm thấy người dùng với email này.');
-      } else if (e.code == 'wrong-password') {
-        setState(() => error = 'Mật khẩu không chính xác.');
-      } else if (e.code == 'invalid-email') {
-        setState(() => error = 'Địa chỉ email không hợp lệ.');
-      } else {
-        setState(() => error = 'Đã xảy ra lỗi: ${e.message}');
+      if (mounted) {
+        if (e.code == 'user-not-found') {
+          setState(() => error = 'Không tìm thấy người dùng với email này.');
+        } else if (e.code == 'wrong-password') {
+          setState(() => error = 'Mật khẩu không chính xác.');
+        } else if (e.code == 'invalid-email') {
+          setState(() => error = 'Địa chỉ email không hợp lệ.');
+        } else {
+          setState(() => error = 'Đã xảy ra lỗi: ${e.message}');
+        }
       }
     } catch (e) {
       // (CẬP NHẬT) Lỗi chung
-      setState(() => error = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
+      if (mounted) {
+        setState(
+          () => error = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+        );
+      }
     } finally {
       // Luôn dừng loading
-      setState(() => _isLoggingIn = false);
+      if (mounted) setState(() => _isLoggingIn = false);
     }
   }
 

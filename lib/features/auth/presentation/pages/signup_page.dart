@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart'; // Thêm GoRouter để điều hư�
 import 'package:sportmatch/core/routing/app_routes.dart';
 import 'package:sportmatch/features/admin/profile/data/data/user_remote_datasource.dart';
 import 'package:sportmatch/features/admin/profile/data/repositories/user_repository_impl.dart';
-import 'package:sportmatch/features/admin/profile/domain/entities/app_role.dart';
+import 'package:sportmatch/core/enum/app_enum.dart';
 import 'package:sportmatch/features/admin/profile/domain/entities/user.dart';
 import 'package:sportmatch/features/admin/profile/domain/usecase/create_user_profile.dart';
+import 'package:sportmatch/features/auth/data/auth_session_storage.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -90,6 +91,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
         // Gọi Usecase để lưu vào Firestore
         await createProfileUseCase(initialProfile);
+        await AuthSessionStorage().saveUser(firebaseUser);
       }
       // --- KẾT THÚC PHẦN MỚI ---
 

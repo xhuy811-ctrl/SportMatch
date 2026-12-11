@@ -9,7 +9,7 @@
 ## Project structure
 
 - `lib/main.dart` initializes Flutter, loads `.env`, initializes Firebase, and installs the theme provider.
-- `lib/app.dart` builds `MaterialApp.router` and connects the shared theme and `AppGoRouter`.
+- `lib/app.dart` waits for Firebase Auth's initial `authStateChanges()` event with `StreamBuilder<User?>` before building the router. Keep the loading state so protected routes do not render before session restoration; `AppGoRouter` refreshes redirects as auth state changes.
 - `lib/core/` contains Firebase data access, routing, theme state, shared theme definitions, and shared widgets.
 - `lib/features/auth/` contains login and signup UI and authentication domain/data code.
 - `lib/features/admin/` contains the current restaurant, saved restaurant, history, comment, and profile feature implementations. Each feature is generally divided into `data/`, `domain/`, and `presentation/` layers.
@@ -22,7 +22,7 @@
 - Keep Firebase/Firestore access in data sources and repositories. Keep domain entities and use cases independent of widgets where practical, and let presentation code call use cases.
 - Put shared routing, theme, and reusable UI in `lib/core/` rather than duplicating them across features.
 - Define route paths in `lib/core/routing/app_routes.dart` and wire pages in `app_go_router.dart`. When changing a route, update its path and router entry together, including required path parameters.
-- Firebase Auth owns the signed-in user session. Use the Firebase SDK for authentication and Firestore operations; do not store passwords or expose credentials in source code.
+- Firebase Auth owns and refreshes the signed-in user session. `AuthSessionStorage` saves the signed-in identity and a cached ID token in `flutter_secure_storage`; clear it on sign-out. Never use that cached token for requests: `FirebaseRemoteDS` checks the current Firebase user and obtains the current token before each Firestore operation, while Firestore SDK attaches the token and Firestore Rules authorize the request.
 
 ## Commands
 
