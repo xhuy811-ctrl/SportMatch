@@ -42,9 +42,6 @@ class _RankingPageState extends State<RankingPage> {
     final players = _filteredPlayers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Bảng xếp hạng'),
-      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

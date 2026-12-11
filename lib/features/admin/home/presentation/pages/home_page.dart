@@ -52,14 +52,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      //appBar: CustomAppBar(
-      //  isSearching: _isSearching,
-      //  searchController: _searchController,
-      //  onStartSearch: _startSearch,
-      //  onStopSearch: _stopSearch,
-      //  onReload: _loadRestaurants,
-      //  isLoading: isLoading,
-      //),
       body: _buildBody(),
     );
   }

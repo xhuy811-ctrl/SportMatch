@@ -91,16 +91,7 @@ class _RestaurantSaveListPageState extends State<RestaurantSaveListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.primaryColor;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tìm đối thủ'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
-      ),
       body: BodyListSave(
         loadSavedData: _loadSavedData,
         savedList: _savedList,

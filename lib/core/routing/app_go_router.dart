@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:sportmatch/core/presentation/widget/customer_bottom_nav.dart';
+import 'package:sportmatch/core/presentation/widget/customer_menubutton.dart';
 import 'package:sportmatch/core/routing/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportmatch/core/routing/go_router_refresh_change.dart';
@@ -55,6 +56,10 @@ class AppGoRouter {
           }
 
           return Scaffold(
+            appBar: CustomerMenuButton(
+              uid: uid,
+              currentIndex: currentIndex,
+            ),
             body: child,
             // (CẬP NHẬT) Truyền uid và currentIndex vào bottom nav
             bottomNavigationBar: CustomerBottomNav(

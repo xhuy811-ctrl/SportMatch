@@ -51,9 +51,6 @@ class _CourtsPageState extends State<CourtsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sân thể thao'),
-      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
